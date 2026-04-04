@@ -57,6 +57,14 @@ const App = () => (
           <Route
             path="/batches"
             element={
+              <ProtectedRoute allowedRoles={["ADMIN", "COACH"]}>
+                <BatchesPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/coaches/:coachId/batches"
+            element={
               <ProtectedRoute allowedRoles={["ADMIN"]}>
                 <BatchesPage />
               </ProtectedRoute>

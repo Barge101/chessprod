@@ -11,7 +11,7 @@ import {
   Crown,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
-import { useLocation } from "react-router-dom";
+import { getStoredUser } from "@/lib/auth";
 import {
   Sidebar,
   SidebarContent,
@@ -23,9 +23,8 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 
-const menuItems = [
+const adminMenuItems = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
-  { title: "Batches", url: "/batches", icon: Layers },
   { title: "Students", url: "/students", icon: GraduationCap },
   { title: "Coaches", url: "/coaches", icon: Users },
   { title: "Attendance", url: "/attendance", icon: ClipboardCheck },
@@ -35,10 +34,21 @@ const menuItems = [
   { title: "Settings", url: "/settings", icon: Settings },
 ];
 
+const coachMenuItems = [
+  { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
+  { title: "Batches", url: "/batches", icon: Layers },
+  { title: "Students", url: "/students", icon: GraduationCap },
+  { title: "Attendance", url: "/attendance", icon: ClipboardCheck },
+  { title: "Payments", url: "/payments", icon: CreditCard },
+  { title: "Reports", url: "/reports", icon: BarChart3 },
+  { title: "Settings", url: "/settings", icon: Settings },
+];
+
 export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
-  const location = useLocation();
+  const user = getStoredUser();
+  const menuItems = user?.role === "COACH" ? coachMenuItems : adminMenuItems;
 
   return (
     <Sidebar collapsible="icon">

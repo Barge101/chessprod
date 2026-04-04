@@ -1,104 +1,160 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus } from "lucide-react";
+import { fetchAllBatches, getStoredUser, type BatchResponse, type UserProfileResponse } from "@/lib/auth";
+import { toast } from "@/components/ui/sonner";
 
-const batches = [
-  { name: "Morning Beginners", coach: "GM Rajesh Kumar", timing: "7:00 - 8:30 AM", capacity: "15/20", status: "Active" },
-  { name: "Morning Advanced", coach: "IM Priya Sharma", timing: "9:00 - 10:30 AM", capacity: "12/15", status: "Active" },
-  { name: "Afternoon Kids", coach: "FM Arjun Nair", timing: "2:00 - 3:30 PM", capacity: "18/20", status: "Active" },
-  { name: "Evening Intermediate", coach: "GM Rajesh Kumar", timing: "5:00 - 6:30 PM", capacity: "20/20", status: "Full" },
-  { name: "Evening Advanced", coach: "IM Priya Sharma", timing: "7:00 - 8:30 PM", capacity: "14/18", status: "Active" },
-  { name: "Weekend Adults", coach: "FM Arjun Nair", timing: "Sat-Sun 10:00 AM", capacity: "10/12", status: "Active" },
-];
+interface CoachBatchesLocationState {
+  coachName?: string;
+}
 
 export default function BatchesPage() {
-  const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { coachId } = useParams<{ coachId?: string }>();
+  const user = getStoredUser() as (ReturnType<typeof getStoredUser> & Partial<UserProfileResponse>) | null;
+  const isCoach = user?.role === "COACH";
+  const selectedCoachId = coachId ? Number(coachId) : null;
+  const selectedCoachName = (location.state as CoachBatchesLocationState | null)?.coachName;
+
+  const [batches, setBatches] = useState<BatchResponse[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (isCoach) {
+      setLoading(false);
+      return;
+    }
+
+    let active = true;
+
+    fetchAllBatches()
+      .then((response) => {
+        if (!active) {
+          return;
+        }
+
+        setBatches(response);
+      })
+      .catch((error) => {
+        if (!active) {
+          return;
+        }
+
+        const message = error instanceof Error ? error.message : "Unable to load batches right now.";
+        toast.error(message);
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isCoach]);
+
+  const visibleBatches = useMemo(() => {
+    if (selectedCoachId) {
+      return batches.filter((batch) => batch.coachId === selectedCoachId);
+    }
+
+    if (isCoach) {
+      if (!user?.batchId || !user.batchName || !user.id) {
+        return [];
+      }
+
+      return [
+        {
+          id: user.batchId,
+          name: user.batchName,
+          coachId: user.id,
+          coachName: `${user.firstName} ${user.lastName}`.trim(),
+        },
+      ];
+    }
+
+    return batches;
+  }, [batches, isCoach, selectedCoachId, user]);
+
+  const title = selectedCoachId
+    ? selectedCoachName
+      ? `${selectedCoachName} Batches`
+      : "Coach Batches"
+    : isCoach
+      ? "My Batches"
+      : "Batches";
+
+  const description = selectedCoachId
+    ? "Batches assigned to the selected coach."
+    : isCoach
+      ? "Your currently assigned batches."
+      : "Manage your coaching batches.";
 
   return (
     <DashboardLayout>
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-semibold">Batches</h1>
-            <p className="text-sm text-muted-foreground mt-1">Manage your coaching batches</p>
+            <h1 className="text-2xl font-semibold">{title}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">{description}</p>
           </div>
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-              <Button><Plus className="h-4 w-4 mr-2" /> Create New Batch</Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-md">
-              <DialogHeader>
-                <DialogTitle>Create New Batch</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4 mt-2">
-                <div><Label>Batch Name</Label><Input placeholder="e.g., Morning Beginners" className="mt-1.5" /></div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div><Label>Schedule</Label><Input type="date" className="mt-1.5" /></div>
-                  <div><Label>Timing</Label><Input placeholder="7:00 - 8:30 AM" className="mt-1.5" /></div>
-                </div>
-                <div><Label>Assign Coach</Label>
-                  <Select><SelectTrigger className="mt-1.5"><SelectValue placeholder="Select coach" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="rajesh">GM Rajesh Kumar</SelectItem>
-                      <SelectItem value="priya">IM Priya Sharma</SelectItem>
-                      <SelectItem value="arjun">FM Arjun Nair</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div><Label>Max Students</Label><Input type="number" placeholder="20" className="mt-1.5" /></div>
-                  <div><Label>Fee Plan</Label>
-                    <Select><SelectTrigger className="mt-1.5"><SelectValue placeholder="Select" /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="monthly">Monthly - ₹5,000</SelectItem>
-                        <SelectItem value="quarterly">Quarterly - ₹13,500</SelectItem>
-                        <SelectItem value="yearly">Yearly - ₹48,000</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-                <Button className="w-full" onClick={() => setOpen(false)}>Create Batch</Button>
-              </div>
-            </DialogContent>
-          </Dialog>
+
+          {selectedCoachId ? (
+            <Button variant="outline" onClick={() => navigate("/coaches")}>
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back to Coaches
+            </Button>
+          ) : null}
         </div>
 
         <Card className="card-shadow">
           <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Batch Name</TableHead>
-                  <TableHead>Coach</TableHead>
-                  <TableHead>Timing</TableHead>
-                  <TableHead>Capacity</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {batches.map((b) => (
-                  <TableRow key={b.name}>
-                    <TableCell className="font-medium">{b.name}</TableCell>
-                    <TableCell>{b.coach}</TableCell>
-                    <TableCell className="text-muted-foreground">{b.timing}</TableCell>
-                    <TableCell>{b.capacity}</TableCell>
-                    <TableCell>
-                      <Badge variant={b.status === "Full" ? "destructive" : "secondary"} className={b.status === "Active" ? "bg-success/10 text-success border-0" : ""}>
-                        {b.status}
-                      </Badge>
-                    </TableCell>
+            {visibleBatches.length > 0 ? (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Batch Name</TableHead>
+                    <TableHead>Coach</TableHead>
+                    <TableHead>Status</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {visibleBatches.map((batch) => (
+                    <TableRow key={batch.id}>
+                      <TableCell className="font-medium">{batch.name}</TableCell>
+                      <TableCell>{batch.coachName}</TableCell>
+                      <TableCell>
+                        <Badge variant="secondary" className="border-0 bg-success/10 text-success">
+                          Active
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+              <div className="px-6 py-14 text-center">
+                <h3 className="text-lg font-semibold">
+                  {loading ? "Loading batches..." : "No batches to display"}
+                </h3>
+                <p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">
+                  {loading
+                    ? "Fetching batches from the backend."
+                    : selectedCoachId
+                      ? "This coach does not have any batches assigned yet."
+                      : isCoach
+                        ? "No batches are assigned to your account yet."
+                        : "No batch records were returned by the backend yet."}
+                </p>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

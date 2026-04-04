@@ -43,6 +43,13 @@ export interface UserProfileResponse extends AuthUser {
   batchName: string | null;
 }
 
+export interface BatchResponse {
+  id: number;
+  name: string;
+  coachId: number;
+  coachName: string;
+}
+
 const TOKEN_STORAGE_KEY = "chess-admin-auth-token";
 const USER_STORAGE_KEY = "chess-admin-auth-user";
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") || "http://localhost:8090";
@@ -170,6 +177,10 @@ export async function createCoach(payload: CreateCoachPayload) {
 
 export async function fetchAllCoaches() {
   return authenticatedRequest<UserProfileResponse[]>("/api/admin/coaches");
+}
+
+export async function fetchAllBatches() {
+  return authenticatedRequest<BatchResponse[]>("/api/admin/batches");
 }
 
 export function getApiBaseUrl() {

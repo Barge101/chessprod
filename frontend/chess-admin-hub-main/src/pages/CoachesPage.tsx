@@ -9,6 +9,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Plus } from "lucide-react";
 import { createCoach, fetchAllCoaches, type UserProfileResponse } from "@/lib/auth";
 import { toast } from "@/components/ui/sonner";
+import { useNavigate } from "react-router-dom";
 
 interface CoachCard {
   id?: number;
@@ -37,6 +38,7 @@ function buildCoachCard(profile: UserProfileResponse): CoachCard {
 }
 
 export default function CoachesPage() {
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [coaches, setCoaches] = useState<CoachCard[]>([]);
   const [loading, setLoading] = useState(true);
@@ -183,26 +185,45 @@ export default function CoachesPage() {
         {coaches.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {coaches.map((c) => (
-              <Card key={c.id ?? c.email} className="card-shadow hover:card-shadow-hover transition-shadow">
+              <Card
+                key={c.id ?? c.email}
+                className="card-shadow transition-all hover:-translate-y-0.5 hover:card-shadow-hover"
+              >
                 <CardContent className="p-6">
-                  <div className="flex items-start gap-4">
-                    <Avatar className="h-12 w-12">
-                      <AvatarFallback className="bg-primary/10 text-primary font-medium">
-                        {c.name.split(" ").map((n) => n[0]).join("").slice(0, 2)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1">
-                      <h3 className="font-semibold">{c.name}</h3>
-                      <p className="text-sm text-muted-foreground">{c.email}</p>
-                      <p className="text-sm text-muted-foreground mt-0.5">{c.phoneNumber || "No phone number added"}</p>
+                  <button
+                    type="button"
+                    className="w-full text-left"
+                    onClick={() => {
+                      if (!c.id) {
+                        toast.error("This coach record is missing an id.");
+                        return;
+                      }
+
+                      navigate(`/coaches/${c.id}/batches`, {
+                        state: { coachName: c.name },
+                      });
+                    }}
+                  >
+                    <div className="flex items-start gap-4">
+                      <Avatar className="h-12 w-12">
+                        <AvatarFallback className="bg-primary/10 text-primary font-medium">
+                          {c.name.split(" ").map((n) => n[0]).join("").slice(0, 2)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1">
+                        <h3 className="font-semibold">{c.name}</h3>
+                        <p className="text-sm text-muted-foreground">{c.email}</p>
+                        <p className="mt-0.5 text-sm text-muted-foreground">{c.phoneNumber || "No phone number added"}</p>
+                      </div>
                     </div>
-                  </div>
-                  <div className="mt-4 pt-4 border-t">
-                    <p className="text-sm">
-                      <span className="font-medium">Status:</span>{" "}
-                      <span className="text-muted-foreground">{c.status || "ACTIVE"}</span>
-                    </p>
-                  </div>
+                    <div className="mt-4 border-t pt-4">
+                      <p className="text-sm">
+                        <span className="font-medium">Status:</span>{" "}
+                        <span className="text-muted-foreground">{c.status || "ACTIVE"}</span>
+                      </p>
+                      <p className="mt-2 text-sm text-primary">View this coach&apos;s batches</p>
+                    </div>
+                  </button>
                 </CardContent>
               </Card>
             ))}
