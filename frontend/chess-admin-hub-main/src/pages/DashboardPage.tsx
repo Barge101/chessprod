@@ -3,17 +3,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GraduationCap, Layers, DollarSign, AlertCircle, TrendingUp, TrendingDown } from "lucide-react";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 
-// const stats = [
-//   { title: "Total Students", value: "248", change: "+12%", trend: "up", icon: GraduationCap, color: "bg-primary/10 text-primary" },
-//   { title: "Active Batches", value: "12", change: "+2", trend: "up", icon: Layers, color: "bg-success/10 text-success" },
-//   { title: "Monthly Revenue", value: "₹4,85,000", change: "+8.2%", trend: "up", icon: DollarSign, color: "bg-warning/10 text-warning" },
-//   { title: "Pending Payments", value: "23", change: "-5", trend: "down", icon: AlertCircle, color: "bg-destructive/10 text-destructive" },
-// ];
-
 const stats = [
-  { title: "Total Students", value: "248", icon: GraduationCap, color: "bg-primary/10 text-primary" },
-  { title: "Active Batches", value: "12", icon: Layers, color: "bg-success/10 text-success" },
-  { title: "Pending Payments", value: "23", icon: AlertCircle, color: "bg-destructive/10 text-destructive" },
+  { title: "Total Students", value: "248", change: "+12%", trend: "up", icon: GraduationCap, color: "bg-primary/10 text-primary" },
+  { title: "Active Batches", value: "12", change: "+2", trend: "up", icon: Layers, color: "bg-success/10 text-success" },
+  { title: "Monthly Revenue", value: "₹4,85,000", change: "+8.2%", trend: "up", icon: DollarSign, color: "bg-warning/10 text-warning" },
+  { title: "Pending Payments", value: "23", change: "-5", trend: "down", icon: AlertCircle, color: "bg-destructive/10 text-destructive" },
 ];
 
 const studentGrowth = [
@@ -51,14 +45,14 @@ export default function DashboardPage() {
                   <div>
                     <p className="text-sm text-muted-foreground">{stat.title}</p>
                     <p className="text-2xl font-semibold mt-1">{stat.value}</p>
-                    {/* <div className="flex items-center gap-1 mt-1">
+                    <div className="flex items-center gap-1 mt-1">
                       {stat.trend === "up" ? (
                         <TrendingUp className="h-3.5 w-3.5 text-success" />
                       ) : (
                         <TrendingDown className="h-3.5 w-3.5 text-success" />
                       )}
                       <span className="text-xs text-success font-medium">{stat.change}</span>
-                    </div> */}
+                    </div>
                   </div>
                   <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${stat.color}`}>
                     <stat.icon className="h-5 w-5" />
@@ -87,7 +81,7 @@ export default function DashboardPage() {
             </CardContent>
           </Card>
 
-          {/* <Card className="card-shadow">
+          <Card className="card-shadow">
             <CardHeader className="pb-2">
               <CardTitle className="text-base font-medium">Monthly Revenue</CardTitle>
             </CardHeader>
@@ -102,10 +96,10 @@ export default function DashboardPage() {
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
-          </Card> */}
+          </Card>
         </div>
 
-        {/* <Card className="card-shadow">
+        <Card className="card-shadow">
           <CardHeader className="pb-2">
             <CardTitle className="text-base font-medium">Recent Activity</CardTitle>
           </CardHeader>
@@ -122,7 +116,7 @@ export default function DashboardPage() {
               ))}
             </div>
           </CardContent>
-        </Card> */}
+        </Card>
       </div>
     </DashboardLayout>
   );

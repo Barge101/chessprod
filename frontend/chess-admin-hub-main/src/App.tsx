@@ -12,6 +12,10 @@ import PaymentsPage from "./pages/PaymentsPage";
 import EnquiriesPage from "./pages/EnquiriesPage";
 import ReportsPage from "./pages/ReportsPage";
 import SettingsPage from "./pages/SettingsPage";
+import StudentProfilePage from "./pages/student/StudentProfilePage";
+import StudentSchedulePage from "./pages/student/StudentSchedulePage";
+import StudentAttendancePage from "./pages/student/StudentAttendancePage";
+import StudentPaymentsPage from "./pages/student/StudentPaymentsPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -32,6 +36,10 @@ const App = () => (
           <Route path="/enquiries" element={<EnquiriesPage />} />
           <Route path="/reports" element={<ReportsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/student" element={<StudentProfilePage />} />
+          <Route path="/student/schedule" element={<StudentSchedulePage />} />
+          <Route path="/student/attendance" element={<StudentAttendancePage />} />
+          <Route path="/student/payments" element={<StudentPaymentsPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
