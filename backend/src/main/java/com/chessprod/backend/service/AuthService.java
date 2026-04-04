@@ -13,6 +13,7 @@ import com.chessprod.backend.dto.CreateBatchRequest;
 import com.chessprod.backend.dto.CreateCoachRequest;
 import com.chessprod.backend.dto.CreateStudentRequest;
 import com.chessprod.backend.dto.LoginRequest;
+import com.chessprod.backend.dto.SignupRequest;
 import com.chessprod.backend.dto.UpdateProfileRequest;
 import com.chessprod.backend.dto.UserProfileResponse;
 import com.chessprod.backend.entity.Batch;
@@ -140,6 +141,26 @@ public class AuthService {
         }
 
         return buildResponse(user, "Login successful");
+    }
+
+    public AuthResponse signup(SignupRequest request) {
+        String normalizedEmail = request.email().trim().toLowerCase();
+        if (userRepository.existsByEmail(normalizedEmail)) {
+            throw new IllegalArgumentException("User already exists with this email");
+        }
+
+        Role role = request.role() != null ? request.role() : Role.STUDENT;
+        User savedUser = userRepository.save(buildUser(
+                request.firstName(),
+                request.lastName(),
+                normalizedEmail,
+                request.password(),
+                role,
+                request.phoneNumber(),
+                null,
+                null));
+
+        return buildResponse(savedUser, "Signup successful");
     }
 
     private AuthResponse buildResponse(User user, String message) {
