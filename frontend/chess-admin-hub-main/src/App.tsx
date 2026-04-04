@@ -49,7 +49,7 @@ const App = () => (
           <Route
             path="/dashboard"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={["ADMIN", "COACH"]}>
                 <DashboardPage />
               </ProtectedRoute>
             }
@@ -57,7 +57,7 @@ const App = () => (
           <Route
             path="/batches"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={["ADMIN"]}>
                 <BatchesPage />
               </ProtectedRoute>
             }
@@ -65,7 +65,7 @@ const App = () => (
           <Route
             path="/students"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={["ADMIN"]}>
                 <StudentsPage />
               </ProtectedRoute>
             }
@@ -73,7 +73,7 @@ const App = () => (
           <Route
             path="/coaches"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={["ADMIN"]}>
                 <CoachesPage />
               </ProtectedRoute>
             }
@@ -81,7 +81,7 @@ const App = () => (
           <Route
             path="/attendance"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={["ADMIN", "COACH"]}>
                 <AttendancePage />
               </ProtectedRoute>
             }
@@ -89,7 +89,7 @@ const App = () => (
           <Route
             path="/payments"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={["ADMIN"]}>
                 <PaymentsPage />
               </ProtectedRoute>
             }
@@ -97,7 +97,7 @@ const App = () => (
           <Route
             path="/enquiries"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={["ADMIN", "COACH"]}>
                 <EnquiriesPage />
               </ProtectedRoute>
             }
@@ -105,7 +105,7 @@ const App = () => (
           <Route
             path="/reports"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={["ADMIN", "COACH"]}>
                 <ReportsPage />
               </ProtectedRoute>
             }
@@ -113,7 +113,7 @@ const App = () => (
           <Route
             path="/settings"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={["ADMIN", "COACH", "STUDENT"]}>
                 <SettingsPage />
               </ProtectedRoute>
             }
@@ -121,7 +121,7 @@ const App = () => (
           <Route
             path="/student"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={["STUDENT"]}>
                 <StudentProfilePage />
               </ProtectedRoute>
             }
@@ -129,7 +129,7 @@ const App = () => (
           <Route
             path="/student/schedule"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={["STUDENT"]}>
                 <StudentSchedulePage />
               </ProtectedRoute>
             }
@@ -137,7 +137,7 @@ const App = () => (
           <Route
             path="/student/attendance"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={["STUDENT"]}>
                 <StudentAttendancePage />
               </ProtectedRoute>
             }
@@ -145,7 +145,7 @@ const App = () => (
           <Route
             path="/student/payments"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={["STUDENT"]}>
                 <StudentPaymentsPage />
               </ProtectedRoute>
             }

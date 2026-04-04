@@ -1,16 +1,26 @@
 import { ReactNode, useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import { clearStoredAuth, fetchCurrentUser, getStoredUser, isAuthenticated } from "@/lib/auth";
+import { clearStoredAuth, fetchCurrentUser, getStoredUser, isAuthenticated, type UserRole } from "@/lib/auth";
 
 interface AuthRouteProps {
   children: ReactNode;
+  allowedRoles?: UserRole[];
 }
 
-export function ProtectedRoute({ children }: AuthRouteProps) {
+function getDefaultRouteForRole(role: UserRole) {
+  if (role === "STUDENT") {
+    return "/student";
+  }
+
+  return "/dashboard";
+}
+
+export function ProtectedRoute({ children, allowedRoles }: AuthRouteProps) {
   const location = useLocation();
   const [status, setStatus] = useState<"loading" | "ready" | "unauthenticated">(
     isAuthenticated() ? "loading" : "unauthenticated",
   );
+  const [userRole, setUserRole] = useState<UserRole | null>(getStoredUser()?.role ?? null);
 
   useEffect(() => {
     if (!isAuthenticated()) {
@@ -21,8 +31,9 @@ export function ProtectedRoute({ children }: AuthRouteProps) {
     let active = true;
 
     fetchCurrentUser()
-      .then(() => {
+      .then((user) => {
         if (active) {
+          setUserRole(user.role);
           setStatus("ready");
         }
       })
@@ -51,6 +62,10 @@ export function ProtectedRoute({ children }: AuthRouteProps) {
 
   if (status === "unauthenticated") {
     return <Navigate to="/" replace state={{ from: location.pathname }} />;
+  }
+
+  if (allowedRoles && userRole && !allowedRoles.includes(userRole)) {
+    return <Navigate to={getDefaultRouteForRole(userRole)} replace />;
   }
 
   return <>{children}</>;
@@ -105,7 +120,8 @@ export function PublicOnlyRoute({ children }: AuthRouteProps) {
   }
 
   if (status === "authenticated") {
-    return <Navigate to="/dashboard" replace />;
+    const storedUser = getStoredUser();
+    return <Navigate to={storedUser ? getDefaultRouteForRole(storedUser.role) : "/dashboard"} replace />;
   }
 
   return <>{children}</>;
