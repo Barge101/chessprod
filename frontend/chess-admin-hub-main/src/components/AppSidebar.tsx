@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/sidebar";
 
 const menuItems = [
-  { title: "Dashboard", url: "/", icon: LayoutDashboard },
+  { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
   { title: "Batches", url: "/batches", icon: Layers },
   { title: "Students", url: "/students", icon: GraduationCap },
   { title: "Coaches", url: "/coaches", icon: Users },

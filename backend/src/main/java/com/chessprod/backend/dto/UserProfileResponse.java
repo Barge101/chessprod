@@ -13,5 +13,8 @@ public record UserProfileResponse(
         Role role,
         String status,
         Boolean enabled,
-        String phoneNumber) {
+        String phoneNumber,
+        Integer age,
+        Long batchId,
+        String batchName) {
 }

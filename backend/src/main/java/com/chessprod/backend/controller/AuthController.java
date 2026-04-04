@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.chessprod.backend.dto.AuthResponse;
 import com.chessprod.backend.dto.LoginRequest;
-import com.chessprod.backend.dto.SignupRequest;
 import com.chessprod.backend.service.AuthService;
 
 import jakarta.validation.Valid;
@@ -26,11 +25,6 @@ import lombok.RequiredArgsConstructor;
 public class AuthController {
 
     private final AuthService authService;
-
-    @PostMapping("/signup")
-    public ResponseEntity<AuthResponse> signup(@Valid @RequestBody SignupRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(authService.signup(request));
-    }
 
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {

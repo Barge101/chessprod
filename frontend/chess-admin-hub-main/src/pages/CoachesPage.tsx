@@ -1,22 +1,102 @@
-import { useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Plus } from "lucide-react";
+import { createCoach, fetchAllCoaches, type UserProfileResponse } from "@/lib/auth";
+import { toast } from "@/components/ui/sonner";
 
-const coaches = [
-  { name: "GM Rajesh Kumar", email: "rajesh@chess.com", rating: 2450, batches: ["Morning Beginners", "Evening Intermediate"], students: 35 },
-  { name: "IM Priya Sharma", email: "priya@chess.com", rating: 2320, batches: ["Morning Advanced", "Evening Advanced"], students: 26 },
-  { name: "FM Arjun Nair", email: "arjun@chess.com", rating: 2180, batches: ["Afternoon Kids", "Weekend Adults"], students: 28 },
-];
+interface CoachCard {
+  id?: number;
+  name: string;
+  email: string;
+  phoneNumber?: string | null;
+  status?: string | null;
+}
+
+const emptyForm = {
+  firstName: "",
+  lastName: "",
+  email: "",
+  password: "",
+  phoneNumber: "",
+};
+
+function buildCoachCard(profile: UserProfileResponse): CoachCard {
+  return {
+    id: profile.id,
+    name: `${profile.firstName} ${profile.lastName}`.trim(),
+    email: profile.email,
+    phoneNumber: profile.phoneNumber,
+    status: profile.status,
+  };
+}
 
 export default function CoachesPage() {
   const [open, setOpen] = useState(false);
+  const [coaches, setCoaches] = useState<CoachCard[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [form, setForm] = useState(emptyForm);
+
+  useEffect(() => {
+    let active = true;
+
+    fetchAllCoaches()
+      .then((profiles) => {
+        if (!active) {
+          return;
+        }
+
+        setCoaches(profiles.map(buildCoachCard));
+      })
+      .catch((error) => {
+        if (!active) {
+          return;
+        }
+
+        const message = error instanceof Error ? error.message : "Unable to load coaches right now.";
+        toast.error(message);
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSubmitting(true);
+
+    try {
+      const createdCoach = await createCoach({
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        email: form.email.trim(),
+        password: form.password,
+        phoneNumber: form.phoneNumber.trim(),
+      });
+
+      setCoaches((current) => [buildCoachCard(createdCoach), ...current]);
+      setForm(emptyForm);
+      setOpen(false);
+      toast.success("Coach created successfully");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unable to create coach right now.";
+      toast.error(message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   return (
     <DashboardLayout>
@@ -32,49 +112,120 @@ export default function CoachesPage() {
             </DialogTrigger>
             <DialogContent className="sm:max-w-md">
               <DialogHeader><DialogTitle>Add New Coach</DialogTitle></DialogHeader>
-              <div className="space-y-4 mt-2">
-                <div><Label>Full Name</Label><Input placeholder="Coach name" className="mt-1.5" /></div>
-                <div><Label>Email</Label><Input type="email" placeholder="coach@chess.com" className="mt-1.5" /></div>
+              <form className="space-y-4 mt-2" onSubmit={handleSubmit}>
                 <div className="grid grid-cols-2 gap-3">
-                  <div><Label>Title</Label><Input placeholder="GM, IM, FM..." className="mt-1.5" /></div>
-                  <div><Label>Rating</Label><Input type="number" placeholder="2200" className="mt-1.5" /></div>
+                  <div>
+                    <Label htmlFor="coach-first-name">First Name</Label>
+                    <Input
+                      id="coach-first-name"
+                      placeholder="Rajesh"
+                      className="mt-1.5"
+                      value={form.firstName}
+                      onChange={(event) => setForm((current) => ({ ...current, firstName: event.target.value }))}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="coach-last-name">Last Name</Label>
+                    <Input
+                      id="coach-last-name"
+                      placeholder="Kumar"
+                      className="mt-1.5"
+                      value={form.lastName}
+                      onChange={(event) => setForm((current) => ({ ...current, lastName: event.target.value }))}
+                      required
+                    />
+                  </div>
                 </div>
-                <div><Label>Phone</Label><Input placeholder="+91 XXXXX XXXXX" className="mt-1.5" /></div>
-                <Button className="w-full" onClick={() => setOpen(false)}>Add Coach</Button>
-              </div>
+                <div>
+                  <Label htmlFor="coach-email">Email</Label>
+                  <Input
+                    id="coach-email"
+                    type="email"
+                    placeholder="coach@chess.com"
+                    className="mt-1.5"
+                    value={form.email}
+                    onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="coach-password">Password</Label>
+                  <Input
+                    id="coach-password"
+                    type="password"
+                    placeholder="Minimum 6 characters"
+                    className="mt-1.5"
+                    minLength={6}
+                    value={form.password}
+                    onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="coach-phone">Phone</Label>
+                  <Input
+                    id="coach-phone"
+                    placeholder="+91 XXXXX XXXXX"
+                    className="mt-1.5"
+                    value={form.phoneNumber}
+                    onChange={(event) => setForm((current) => ({ ...current, phoneNumber: event.target.value }))}
+                  />
+                </div>
+                <Button className="w-full" type="submit" disabled={submitting}>
+                  {submitting ? "Creating Coach..." : "Add Coach"}
+                </Button>
+              </form>
             </DialogContent>
           </Dialog>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {coaches.map((c) => (
-            <Card key={c.name} className="card-shadow hover:card-shadow-hover transition-shadow">
-              <CardContent className="p-6">
-                <div className="flex items-start gap-4">
-                  <Avatar className="h-12 w-12">
-                    <AvatarFallback className="bg-primary/10 text-primary font-medium">
-                      {c.name.split(" ").map((n) => n[0]).join("").slice(0, 2)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1">
-                    <h3 className="font-semibold">{c.name}</h3>
-                    <p className="text-sm text-muted-foreground">{c.email}</p>
-                    <p className="text-sm text-muted-foreground mt-0.5">Rating: {c.rating}</p>
+        {coaches.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {coaches.map((c) => (
+              <Card key={c.id ?? c.email} className="card-shadow hover:card-shadow-hover transition-shadow">
+                <CardContent className="p-6">
+                  <div className="flex items-start gap-4">
+                    <Avatar className="h-12 w-12">
+                      <AvatarFallback className="bg-primary/10 text-primary font-medium">
+                        {c.name.split(" ").map((n) => n[0]).join("").slice(0, 2)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1">
+                      <h3 className="font-semibold">{c.name}</h3>
+                      <p className="text-sm text-muted-foreground">{c.email}</p>
+                      <p className="text-sm text-muted-foreground mt-0.5">{c.phoneNumber || "No phone number added"}</p>
+                    </div>
                   </div>
-                </div>
-                <div className="mt-4 pt-4 border-t">
-                  <p className="text-xs text-muted-foreground mb-2">Assigned Batches</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {c.batches.map((b) => (
-                      <Badge key={b} variant="secondary" className="text-xs font-normal">{b}</Badge>
-                    ))}
+                  <div className="mt-4 pt-4 border-t">
+                    <p className="text-sm">
+                      <span className="font-medium">Status:</span>{" "}
+                      <span className="text-muted-foreground">{c.status || "ACTIVE"}</span>
+                    </p>
                   </div>
-                  <p className="text-sm mt-3"><span className="font-medium">{c.students}</span> <span className="text-muted-foreground">students</span></p>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : loading ? (
+          <Card className="card-shadow">
+            <CardContent className="flex flex-col items-center justify-center px-6 py-14 text-center">
+              <h3 className="text-lg font-semibold">Loading coaches...</h3>
+              <p className="mt-2 max-w-xl text-sm text-muted-foreground">
+                Fetching coach records from the backend.
+              </p>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card className="card-shadow">
+            <CardContent className="flex flex-col items-center justify-center px-6 py-14 text-center">
+              <h3 className="text-lg font-semibold">No coaches to display yet</h3>
+              <p className="mt-2 max-w-xl text-sm text-muted-foreground">
+                No coach records were returned by the backend yet. Use the add coach dialog to create one.
+              </p>
+            </CardContent>
+          </Card>
+        )}
       </div>
     </DashboardLayout>
   );

@@ -1,11 +1,26 @@
-import { Bell, Search } from "lucide-react";
+import { Bell, LogOut, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Badge } from "@/components/ui/badge";
+import { clearStoredAuth, getStoredUser } from "@/lib/auth";
+import { useNavigate } from "react-router-dom";
 
 export function DashboardHeader() {
+  const navigate = useNavigate();
+  const user = getStoredUser();
+  const userName = user ? `${user.firstName} ${user.lastName}`.trim() : "Admin User";
+  const userEmail = user?.email || "admin@chess.com";
+  const initials = user
+    ? `${user.firstName[0] ?? ""}${user.lastName[0] ?? ""}`.toUpperCase()
+    : "AU";
+
+  function handleLogout() {
+    clearStoredAuth();
+    navigate("/", { replace: true });
+  }
+
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b bg-card px-6">
       <div className="flex items-center gap-4">
@@ -30,13 +45,16 @@ export function DashboardHeader() {
         <div className="flex items-center gap-3 pl-3 border-l">
           <Avatar className="h-8 w-8">
             <AvatarFallback className="bg-primary text-primary-foreground text-xs font-medium">
-              AD
+              {initials}
             </AvatarFallback>
           </Avatar>
           <div className="hidden md:block">
-            <p className="text-sm font-medium leading-none">Admin</p>
-            <p className="text-xs text-muted-foreground">admin@chess.com</p>
+            <p className="text-sm font-medium leading-none">{userName}</p>
+            <p className="text-xs text-muted-foreground">{userEmail}</p>
           </div>
+          <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="Logout">
+            <LogOut className="h-4 w-4" />
+          </Button>
         </div>
       </div>
     </header>
