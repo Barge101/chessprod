@@ -50,6 +50,45 @@ export interface BatchResponse {
   coachName: string;
 }
 
+export type StudentPaymentStatus = "PENDING" | "PAID" | "FAILED";
+export type PaymentMethod = "RAZORPAY";
+
+export interface StudentPaymentItem {
+  id: number;
+  paymentCode: string;
+  description: string;
+  amountInPaise: number;
+  currency: string;
+  status: StudentPaymentStatus;
+  method: PaymentMethod | null;
+  dueDate: string | null;
+  paidAt: string | null;
+  createdAt: string;
+}
+
+export interface StudentPaymentSummary {
+  totalPaidInPaise: number;
+  pendingInPaise: number;
+  nextDueDate: string | null;
+}
+
+export interface StudentPaymentOverview {
+  summary: StudentPaymentSummary;
+  pendingPayments: StudentPaymentItem[];
+  paymentHistory: StudentPaymentItem[];
+}
+
+export interface StudentPaymentOrderResponse {
+  paymentId: number;
+  razorpayOrderId: string;
+  keyId: string;
+  amountInPaise: number;
+  currency: string;
+  studentName: string;
+  studentEmail: string;
+  description: string;
+}
+
 const TOKEN_STORAGE_KEY = "chess-admin-auth-token";
 const USER_STORAGE_KEY = "chess-admin-auth-user";
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") || "http://localhost:8090";
@@ -181,6 +220,30 @@ export async function fetchAllCoaches() {
 
 export async function fetchAllBatches() {
   return authenticatedRequest<BatchResponse[]>("/api/admin/batches");
+}
+
+export async function fetchStudentPayments() {
+  return authenticatedRequest<StudentPaymentOverview>("/api/student/payments");
+}
+
+export async function createStudentPaymentOrder(paymentId: number) {
+  return authenticatedRequest<StudentPaymentOrderResponse>(`/api/student/payments/${paymentId}/order`, {
+    method: "POST",
+  });
+}
+
+export async function verifyStudentPayment(
+  paymentId: number,
+  payload: {
+    razorpayOrderId: string;
+    razorpayPaymentId: string;
+    razorpaySignature: string;
+  },
+) {
+  return authenticatedRequest<StudentPaymentItem>(`/api/student/payments/${paymentId}/verify`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }
 
 export function getApiBaseUrl() {
