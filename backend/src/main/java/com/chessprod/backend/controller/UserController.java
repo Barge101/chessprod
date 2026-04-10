@@ -4,6 +4,8 @@ import java.util.List;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.User;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,7 +18,9 @@ import com.chessprod.backend.dto.BatchResponse;
 import com.chessprod.backend.dto.CreateBatchRequest;
 import com.chessprod.backend.dto.CreateCoachRequest;
 import com.chessprod.backend.dto.CreateStudentRequest;
+import com.chessprod.backend.dto.UpdateBatchRequest;
 import com.chessprod.backend.dto.UpdateProfileRequest;
+import com.chessprod.backend.dto.UpdateStudentRequest;
 import com.chessprod.backend.dto.UserProfileResponse;
 import com.chessprod.backend.service.AuthService;
 
@@ -35,6 +39,19 @@ public class UserController {
         return authService.createStudentByAdmin(request);
     }
 
+    @PatchMapping("/admin/students/{studentId}")
+    public UserProfileResponse updateStudentByAdmin(
+            @PathVariable Long studentId,
+            @Valid @RequestBody UpdateStudentRequest request) {
+        return authService.updateStudentByAdmin(studentId, request);
+    }
+
+    @DeleteMapping("/admin/students/{studentId}")
+    public String deleteStudentByAdmin(@PathVariable Long studentId) {
+        authService.deleteStudentByAdmin(studentId);
+        return "Student deleted successfully";
+    }
+
     @PostMapping("/admin/coaches")
     public UserProfileResponse createCoachByAdmin(@Valid @RequestBody CreateCoachRequest request) {
         return authService.createCoachByAdmin(request);
@@ -45,9 +62,54 @@ public class UserController {
         return authService.createBatchByAdmin(request);
     }
 
+    @PatchMapping("/admin/batches/{batchId}")
+    public BatchResponse updateBatchByAdmin(
+            @PathVariable Long batchId,
+            @Valid @RequestBody UpdateBatchRequest request) {
+        return authService.updateBatchByAdmin(batchId, request);
+    }
+
+    @DeleteMapping("/admin/batches/{batchId}")
+    public String deleteBatchByAdmin(@PathVariable Long batchId) {
+        authService.deleteBatchByAdmin(batchId);
+        return "Batch deleted successfully";
+    }
+
     @GetMapping("/admin/students")
     public List<UserProfileResponse> getAllStudents() {
         return authService.getAllStudents();
+    }
+
+    @GetMapping("/coach/students")
+    public List<UserProfileResponse> getManageableStudentsForCoach(Authentication authentication) {
+        User principal = (User) authentication.getPrincipal();
+        return authService.getManageableStudentsForCoach(principal.getUsername());
+    }
+
+    @PostMapping("/coach/students")
+    public UserProfileResponse createStudentByCoach(
+            Authentication authentication,
+            @Valid @RequestBody CreateStudentRequest request) {
+        User principal = (User) authentication.getPrincipal();
+        return authService.createStudentByCoach(principal.getUsername(), request);
+    }
+
+    @PatchMapping("/coach/students/{studentId}")
+    public UserProfileResponse updateStudentByCoach(
+            Authentication authentication,
+            @PathVariable Long studentId,
+            @Valid @RequestBody UpdateStudentRequest request) {
+        User principal = (User) authentication.getPrincipal();
+        return authService.updateStudentByCoach(principal.getUsername(), studentId, request);
+    }
+
+    @DeleteMapping("/coach/students/{studentId}")
+    public String deleteStudentByCoach(
+            Authentication authentication,
+            @PathVariable Long studentId) {
+        User principal = (User) authentication.getPrincipal();
+        authService.deleteStudentByCoach(principal.getUsername(), studentId);
+        return "Student deleted successfully";
     }
 
     @GetMapping("/admin/coaches")
@@ -58,6 +120,38 @@ public class UserController {
     @GetMapping("/admin/batches")
     public List<BatchResponse> getAllBatches() {
         return authService.getAllBatches();
+    }
+
+    @GetMapping("/coach/batches")
+    public List<BatchResponse> getBatchesForCoach(Authentication authentication) {
+        User principal = (User) authentication.getPrincipal();
+        return authService.getBatchesForCoach(principal.getUsername());
+    }
+
+    @PostMapping("/coach/batches")
+    public BatchResponse createBatchByCoach(
+            Authentication authentication,
+            @Valid @RequestBody CreateBatchRequest request) {
+        User principal = (User) authentication.getPrincipal();
+        return authService.createBatchByCoach(principal.getUsername(), request);
+    }
+
+    @PatchMapping("/coach/batches/{batchId}")
+    public BatchResponse updateBatchByCoach(
+            Authentication authentication,
+            @PathVariable Long batchId,
+            @Valid @RequestBody UpdateBatchRequest request) {
+        User principal = (User) authentication.getPrincipal();
+        return authService.updateBatchByCoach(principal.getUsername(), batchId, request);
+    }
+
+    @DeleteMapping("/coach/batches/{batchId}")
+    public String deleteBatchByCoach(
+            Authentication authentication,
+            @PathVariable Long batchId) {
+        User principal = (User) authentication.getPrincipal();
+        authService.deleteBatchByCoach(principal.getUsername(), batchId);
+        return "Batch deleted successfully";
     }
 
     @GetMapping("/users/me")

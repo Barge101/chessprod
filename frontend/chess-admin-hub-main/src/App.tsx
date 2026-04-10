@@ -73,7 +73,7 @@ const App = () => (
           <Route
             path="/students"
             element={
-              <ProtectedRoute allowedRoles={["ADMIN"]}>
+              <ProtectedRoute allowedRoles={["ADMIN", "COACH"]}>
                 <StudentsPage />
               </ProtectedRoute>
             }

@@ -34,11 +34,37 @@ export interface CreateCoachPayload {
   phoneNumber: string;
 }
 
+export interface CreateStudentPayload {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+  age: number;
+  phoneNumber: string;
+  address: string;
+  parentName: string;
+  parentContact: string;
+}
+
+export interface UpdateStudentPayload {
+  firstName: string;
+  lastName: string;
+  email: string;
+  age: number;
+  phoneNumber: string;
+  address: string;
+  parentName: string;
+  parentContact: string;
+}
+
 export interface UserProfileResponse extends AuthUser {
   status: string | null;
   enabled: boolean | null;
   phoneNumber: string | null;
   age: number | null;
+  address: string | null;
+  parentName: string | null;
+  parentContact: string | null;
   batchId: number | null;
   batchName: string | null;
 }
@@ -46,8 +72,43 @@ export interface UserProfileResponse extends AuthUser {
 export interface BatchResponse {
   id: number;
   name: string;
+  type: BatchType;
+  timeSlot: string;
+  studentLimit: number;
   coachId: number;
   coachName: string;
+  studentCount: number;
+  students: BatchStudentResponse[];
+}
+
+export interface BatchStudentResponse {
+  id: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+}
+
+export type BatchType =
+  | "ONLINE_GROUP"
+  | "ONLINE_PERSONAL"
+  | "OFFLINE_GROUP"
+  | "OFFLINE_PERSONAL";
+
+export interface CreateBatchPayload {
+  name: string;
+  type: BatchType;
+  timeSlot: string;
+  studentLimit?: number;
+  coachId: number;
+  studentIds: number[];
+}
+
+export interface UpdateBatchPayload {
+  name: string;
+  type: BatchType;
+  timeSlot: string;
+  studentLimit?: number;
+  studentIds: number[];
 }
 
 export type StudentPaymentStatus = "PENDING" | "PAID" | "FAILED";
@@ -89,9 +150,35 @@ export interface StudentPaymentOrderResponse {
   description: string;
 }
 
+export interface AttendanceStudent {
+  studentId: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  present: boolean;
+}
+
+export interface AttendanceResponse {
+  batchId: number;
+  batchName: string;
+  attendanceDate: string;
+  saved: boolean;
+  locked: boolean;
+  students: AttendanceStudent[];
+}
+
+export interface SaveAttendancePayload {
+  batchId: number;
+  attendanceDate: string;
+  students: Array<{
+    studentId: number;
+    present: boolean;
+  }>;
+}
+
 const TOKEN_STORAGE_KEY = "chess-admin-auth-token";
 const USER_STORAGE_KEY = "chess-admin-auth-user";
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") || "http://localhost:8090";
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") || "http://localhost:8095";
 
 interface ErrorPayload {
   error?: string;
@@ -130,7 +217,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(message);
   }
 
-  return (await response.json()) as T;
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  const contentType = response.headers.get("content-type") || "";
+  if (contentType.includes("application/json")) {
+    return (await response.json()) as T;
+  }
+
+  return (await response.text()) as T;
 }
 
 async function authenticatedRequest<T>(path: string, init?: RequestInit): Promise<T> {
@@ -218,12 +314,120 @@ export async function fetchAllCoaches() {
   return authenticatedRequest<UserProfileResponse[]>("/api/admin/coaches");
 }
 
+export async function fetchAllStudents() {
+  return authenticatedRequest<UserProfileResponse[]>("/api/admin/students");
+}
+
+export async function fetchCoachStudents() {
+  return authenticatedRequest<UserProfileResponse[]>("/api/coach/students");
+}
+
+export async function createStudent(payload: CreateStudentPayload) {
+  return authenticatedRequest<UserProfileResponse>("/api/admin/students", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function createCoachStudent(payload: CreateStudentPayload) {
+  return authenticatedRequest<UserProfileResponse>("/api/coach/students", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateStudent(studentId: number, payload: UpdateStudentPayload) {
+  return authenticatedRequest<UserProfileResponse>(`/api/admin/students/${studentId}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateCoachStudent(studentId: number, payload: UpdateStudentPayload) {
+  return authenticatedRequest<UserProfileResponse>(`/api/coach/students/${studentId}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteStudent(studentId: number) {
+  return authenticatedRequest<string>(`/api/admin/students/${studentId}`, {
+    method: "DELETE",
+  });
+}
+
+export async function deleteCoachStudent(studentId: number) {
+  return authenticatedRequest<string>(`/api/coach/students/${studentId}`, {
+    method: "DELETE",
+  });
+}
+
 export async function fetchAllBatches() {
   return authenticatedRequest<BatchResponse[]>("/api/admin/batches");
 }
 
+export async function fetchCoachBatches() {
+  return authenticatedRequest<BatchResponse[]>("/api/coach/batches");
+}
+
+export async function createBatch(payload: CreateBatchPayload) {
+  return authenticatedRequest<BatchResponse>("/api/admin/batches", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function createCoachBatch(payload: Omit<CreateBatchPayload, "coachId">) {
+  return authenticatedRequest<BatchResponse>("/api/coach/batches", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateBatch(batchId: number, payload: UpdateBatchPayload) {
+  return authenticatedRequest<BatchResponse>(`/api/admin/batches/${batchId}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateCoachBatch(batchId: number, payload: UpdateBatchPayload) {
+  return authenticatedRequest<BatchResponse>(`/api/coach/batches/${batchId}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteBatch(batchId: number) {
+  return authenticatedRequest<string>(`/api/admin/batches/${batchId}`, {
+    method: "DELETE",
+  });
+}
+
+export async function deleteCoachBatch(batchId: number) {
+  return authenticatedRequest<string>(`/api/coach/batches/${batchId}`, {
+    method: "DELETE",
+  });
+}
+
 export async function fetchStudentPayments() {
   return authenticatedRequest<StudentPaymentOverview>("/api/student/payments");
+}
+
+export async function fetchCoachAttendance(batchId: number, attendanceDate: string) {
+  const params = new URLSearchParams({
+    batchId: String(batchId),
+    attendanceDate,
+  });
+
+  return authenticatedRequest<AttendanceResponse>(`/api/coach/attendance?${params.toString()}`);
+}
+
+export async function saveCoachAttendance(payload: SaveAttendancePayload) {
+  return authenticatedRequest<AttendanceResponse>("/api/coach/attendance", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }
 
 export async function createStudentPaymentOrder(paymentId: number) {

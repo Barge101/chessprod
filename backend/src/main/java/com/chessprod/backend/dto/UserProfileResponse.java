@@ -15,6 +15,9 @@ public record UserProfileResponse(
         Boolean enabled,
         String phoneNumber,
         Integer age,
+        String address,
+        String parentName,
+        String parentContact,
         Long batchId,
         String batchName) {
 }

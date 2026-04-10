@@ -15,4 +15,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByEmail(String email);
 
     List<User> findAllByRoleOrderByFirstNameAscLastNameAsc(Role role);
+
+    List<User> findAllByBatchIdOrderByFirstNameAscLastNameAsc(Long batchId);
+
+    List<User> findAllByBatchId(Long batchId);
 }

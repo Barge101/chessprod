@@ -64,6 +64,15 @@ public class User {
     @Column
     private Integer age;
 
+    @Column(length = 255)
+    private String address;
+
+    @Column(length = 100)
+    private String parentName;
+
+    @Column(length = 20)
+    private String parentContact;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "batch_id")
     private Batch batch;

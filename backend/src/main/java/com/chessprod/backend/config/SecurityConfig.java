@@ -40,6 +40,11 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/h2-console/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/coach/students/**").hasAnyRole("ADMIN", "COACH")
+                        .requestMatchers(HttpMethod.POST, "/api/coach/students/**").hasAnyRole("ADMIN", "COACH")
+                        .requestMatchers(HttpMethod.PATCH, "/api/coach/students/**").hasAnyRole("ADMIN", "COACH")
+                        .requestMatchers(HttpMethod.DELETE, "/api/coach/students/**").hasAnyRole("ADMIN", "COACH")
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/coach/**").hasAnyRole("ADMIN", "COACH")
                         .requestMatchers("/api/student/**").hasAnyRole("ADMIN", "STUDENT")

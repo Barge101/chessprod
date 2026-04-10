@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Plus } from "lucide-react";
 import { createCoach, fetchAllCoaches, type UserProfileResponse } from "@/lib/auth";
@@ -113,7 +113,12 @@ export default function CoachesPage() {
               <Button><Plus className="h-4 w-4 mr-2" /> Add Coach</Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-md">
-              <DialogHeader><DialogTitle>Add New Coach</DialogTitle></DialogHeader>
+              <DialogHeader>
+                <DialogTitle>Add New Coach</DialogTitle>
+                <DialogDescription>
+                  Create a coach account with login credentials and contact details.
+                </DialogDescription>
+              </DialogHeader>
               <form className="space-y-4 mt-2" onSubmit={handleSubmit}>
                 <div className="grid grid-cols-2 gap-3">
                   <div>

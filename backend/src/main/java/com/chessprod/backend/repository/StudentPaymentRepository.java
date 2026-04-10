@@ -18,4 +18,6 @@ public interface StudentPaymentRepository extends JpaRepository<StudentPayment, 
     Optional<StudentPayment> findByIdAndStudent(Long id, User student);
 
     Optional<StudentPayment> findByStudentAndMonthKey(User student, String monthKey);
+
+    boolean existsByStudent(User student);
 }

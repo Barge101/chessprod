@@ -11,4 +11,6 @@ public interface BatchRepository extends JpaRepository<Batch, Long> {
     boolean existsByName(String name);
 
     List<Batch> findAllByOrderByNameAsc();
+
+    List<Batch> findAllByCoachIdOrderByNameAsc(Long coachId);
 }

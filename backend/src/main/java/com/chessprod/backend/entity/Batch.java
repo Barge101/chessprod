@@ -4,6 +4,8 @@ import java.time.LocalDateTime;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -33,6 +35,16 @@ public class Batch {
 
     @Column(nullable = false, unique = true, length = 100)
     private String name;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
+    private BatchType type;
+
+    @Column(length = 80)
+    private String timeSlot;
+
+    @Column
+    private Integer studentLimit;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "coach_id", nullable = false)

@@ -27,9 +27,15 @@ public record CreateStudentRequest(
         @Min(value = 4, message = "Age must be at least 4")
         Integer age,
 
-        @NotNull(message = "Batch id is required")
-        Long batchId,
-
         @Size(max = 20, message = "Phone number can be at most 20 characters")
-        String phoneNumber) {
+        String phoneNumber,
+
+        @Size(max = 255, message = "Address can be at most 255 characters")
+        String address,
+
+        @Size(max = 100, message = "Parent name can be at most 100 characters")
+        String parentName,
+
+        @Size(max = 20, message = "Parent contact can be at most 20 characters")
+        String parentContact) {
 }
