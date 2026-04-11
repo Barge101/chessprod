@@ -1,12 +1,12 @@
 import { FormEvent, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Crown, KeyRound, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/sonner";
-import { getApiBaseUrl, login } from "@/lib/auth";
+import { login } from "@/lib/auth";
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -50,7 +50,7 @@ export default function LoginPage() {
               <Crown className="h-5 w-5 text-amber-300" />
             </div>
             <div>
-              <p className="text-lg font-semibold tracking-tight">ChessProd Admin Hub</p>
+              <p className="text-lg font-semibold tracking-tight">Gambit Chess Hub</p>
               <p className="text-sm text-slate-300">Operations, students, coaches, and payments in one place.</p>
             </div>
           </div>
@@ -61,18 +61,19 @@ export default function LoginPage() {
                 Welcome back
               </p>
               <h1 className="text-5xl font-semibold leading-tight tracking-tight">
-                Run your academy with a calm, reliable dashboard.
+                Enter the academy and play your next move with confidence.
               </h1>
               <p className="max-w-lg text-lg leading-8 text-slate-300">
-                Sign in to manage batches, monitor attendance, and keep your coaching operations moving.
+                Sign in to access batches, attendance, schedules, and academy tools for admins, coaches, and
+                students.
               </p>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-3">
               {[
-                { label: "Secure auth", value: "JWT session" },
-                { label: "Student onboarding", value: "Fast register" },
-                { label: "Backend target", value: getApiBaseUrl() },
+                { label: "Academy access", value: "Admin Coach Student" },
+                { label: "Training flow", value: "Batches and Attendance" },
+                { label: "Chess focus", value: "Learn Practice Improve" },
               ].map((item) => (
                 <div key={item.label} className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur">
                   <p className="text-sm text-slate-400">{item.label}</p>
@@ -81,8 +82,6 @@ export default function LoginPage() {
               ))}
             </div>
           </div>
-
-          <p className="text-sm text-slate-400">New here? Create a student account from the registration page.</p>
         </section>
 
         <section className="flex items-center justify-center px-5 py-10 sm:px-8">
@@ -139,11 +138,10 @@ export default function LoginPage() {
               </form>
 
               <div className="mt-6 rounded-2xl bg-slate-100 p-4 text-sm text-slate-600">
-                <p className="font-medium text-slate-800">Need an account?</p>
-                <p className="mt-1">Students can register directly, then they’ll be signed in automatically.</p>
-                <Button asChild variant="link" className="mt-1 h-auto px-0 text-primary">
-                  <Link to="/register">Create a new account</Link>
-                </Button>
+                <p className="font-medium text-slate-800">Need sign-in details?</p>
+                <p className="mt-1">
+                  Contact your academy admin or coach to get your login credentials and access details.
+                </p>
               </div>
             </CardContent>
           </Card>
