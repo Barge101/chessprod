@@ -17,6 +17,7 @@ import StudentProfilePage from "./pages/student/StudentProfilePage";
 import StudentSchedulePage from "./pages/student/StudentSchedulePage";
 import StudentAttendancePage from "./pages/student/StudentAttendancePage";
 import StudentPaymentsPage from "./pages/student/StudentPaymentsPage";
+import Index from "./pages/Index";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import NotFound from "./pages/NotFound";
@@ -30,8 +31,9 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
+          <Route path="/" element={<Index />} />
           <Route
-            path="/"
+            path="/login"
             element={
               <PublicOnlyRoute>
                 <LoginPage />
