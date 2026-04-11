@@ -182,6 +182,7 @@ public class AuthService {
                 request.type(),
                 request.timeSlot(),
                 request.studentLimit(),
+                request.monthlyFeeInr(),
                 request.studentIds());
     }
 
@@ -194,6 +195,7 @@ public class AuthService {
                 request.type(),
                 request.timeSlot(),
                 request.studentLimit(),
+                request.monthlyFeeInr(),
                 request.studentIds());
     }
 
@@ -288,6 +290,7 @@ public class AuthService {
                 request.type(),
                 request.timeSlot(),
                 request.studentLimit(),
+                request.monthlyFeeInr(),
                 request.studentIds());
     }
 
@@ -307,6 +310,7 @@ public class AuthService {
                 request.type(),
                 request.timeSlot(),
                 request.studentLimit(),
+                request.monthlyFeeInr(),
                 request.studentIds());
     }
 
@@ -477,6 +481,7 @@ public class AuthService {
                 .type(batch.getType() != null ? batch.getType() : BatchType.ONLINE_GROUP)
                 .timeSlot(batch.getTimeSlot() != null ? batch.getTimeSlot() : "Schedule TBD")
                 .studentLimit(batch.getStudentLimit() != null ? batch.getStudentLimit() : Math.max(1, students.size()))
+                .monthlyFeeInr(batch.getMonthlyFeeInr())
                 .coachId(batch.getCoach().getId())
                 .coachName(batch.getCoach().getFirstName() + " " + batch.getCoach().getLastName())
                 .studentCount(students.size())
@@ -541,6 +546,7 @@ public class AuthService {
             BatchType batchType,
             String timeSlot,
             Integer requestedLimit,
+            Integer monthlyFeeInr,
             List<Long> studentIds) {
         String batchName = name.trim();
         if (batchRepository.existsByName(batchName)) {
@@ -555,6 +561,7 @@ public class AuthService {
                 .type(batchType)
                 .timeSlot(timeSlot.trim())
                 .studentLimit(studentLimit)
+                .monthlyFeeInr(monthlyFeeInr)
                 .coach(coach)
                 .build();
 
@@ -573,6 +580,7 @@ public class AuthService {
             BatchType batchType,
             String timeSlot,
             Integer requestedLimit,
+            Integer monthlyFeeInr,
             List<Long> studentIds) {
         String batchName = name.trim();
         if (!batch.getName().equalsIgnoreCase(batchName) && batchRepository.existsByName(batchName)) {
@@ -587,6 +595,7 @@ public class AuthService {
         batch.setType(batchType);
         batch.setTimeSlot(timeSlot.trim());
         batch.setStudentLimit(studentLimit);
+        batch.setMonthlyFeeInr(monthlyFeeInr);
 
         Set<Long> requestedStudentIds = requestedStudents.stream().map(User::getId).collect(java.util.stream.Collectors.toSet());
 

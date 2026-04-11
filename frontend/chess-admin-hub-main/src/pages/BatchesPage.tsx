@@ -50,6 +50,7 @@ interface BatchFormState {
   type: BatchType;
   timeSlot: string;
   studentLimit: string;
+  monthlyFeeInr: string;
   studentIds: number[];
 }
 
@@ -58,6 +59,7 @@ const emptyBatchForm: BatchFormState = {
   type: "ONLINE_GROUP",
   timeSlot: "",
   studentLimit: "",
+  monthlyFeeInr: "",
   studentIds: [],
 };
 
@@ -82,6 +84,7 @@ function normalizeBatch(batch: BatchResponse): BatchResponse {
     type: batch.type ?? "ONLINE_GROUP",
     timeSlot: batch.timeSlot ?? "Schedule TBD",
     studentLimit: batch.studentLimit ?? Math.max(1, batch.studentCount ?? batch.students?.length ?? 0),
+    monthlyFeeInr: batch.monthlyFeeInr ?? 0,
     studentCount: batch.studentCount ?? batch.students?.length ?? 0,
     students: batch.students ?? [],
   };
@@ -220,6 +223,7 @@ export default function BatchesPage() {
       type: batch.type,
       timeSlot: batch.timeSlot,
       studentLimit: String(batch.studentLimit),
+      monthlyFeeInr: batch.monthlyFeeInr > 0 ? String(batch.monthlyFeeInr) : "",
       studentIds: batch.students.map((student) => student.id),
     });
     setDialogOpen(true);
@@ -238,6 +242,11 @@ export default function BatchesPage() {
       return;
     }
 
+    if (!form.monthlyFeeInr.trim()) {
+      toast.error("Please enter the monthly fee for this batch.");
+      return;
+    }
+
     setSubmitting(true);
 
     try {
@@ -246,6 +255,7 @@ export default function BatchesPage() {
         type: form.type,
         timeSlot: form.timeSlot.trim(),
         studentLimit: isGroupBatch ? Number(form.studentLimit) : undefined,
+        monthlyFeeInr: Number(form.monthlyFeeInr),
         studentIds: form.studentIds,
       };
 
@@ -417,6 +427,20 @@ export default function BatchesPage() {
                         />
                       </div>
 
+                      <div>
+                        <Label htmlFor="batch-monthly-fee">Monthly Fee Per Student (INR)</Label>
+                        <Input
+                          id="batch-monthly-fee"
+                          type="number"
+                          min={1}
+                          className="mt-1.5"
+                          placeholder="1500"
+                          value={form.monthlyFeeInr}
+                          onChange={(event) => setForm((current) => ({ ...current, monthlyFeeInr: event.target.value }))}
+                          required
+                        />
+                      </div>
+
                       {isGroupBatch ? (
                         <div>
                           <Label htmlFor="batch-limit">Student Limit</Label>
@@ -519,6 +543,7 @@ export default function BatchesPage() {
                     <TableHead>Batch Name</TableHead>
                     <TableHead>Type</TableHead>
                     <TableHead>Time Slot</TableHead>
+                    <TableHead>Fee / Student</TableHead>
                     <TableHead>Coach</TableHead>
                     <TableHead>Students</TableHead>
                     <TableHead>Limit</TableHead>
@@ -540,6 +565,7 @@ export default function BatchesPage() {
                         </Badge>
                       </TableCell>
                       <TableCell>{batch.timeSlot}</TableCell>
+                      <TableCell>{new Intl.NumberFormat("en-IN").format(batch.monthlyFeeInr)}</TableCell>
                       <TableCell>{batch.coachName}</TableCell>
                       <TableCell>
                         <div className="flex items-start gap-2">

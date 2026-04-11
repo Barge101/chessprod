@@ -24,6 +24,10 @@ public record CreateBatchRequest(
         @Positive(message = "Student limit must be greater than zero")
         Integer studentLimit,
 
+        @NotNull(message = "Monthly fee is required")
+        @Positive(message = "Monthly fee must be greater than zero")
+        Integer monthlyFeeInr,
+
         Long coachId,
 
         @NotNull(message = "Student list is required")

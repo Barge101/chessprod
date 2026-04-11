@@ -75,6 +75,7 @@ export interface BatchResponse {
   type: BatchType;
   timeSlot: string;
   studentLimit: number;
+  monthlyFeeInr: number;
   coachId: number;
   coachName: string;
   studentCount: number;
@@ -99,6 +100,7 @@ export interface CreateBatchPayload {
   type: BatchType;
   timeSlot: string;
   studentLimit?: number;
+  monthlyFeeInr: number;
   coachId: number;
   studentIds: number[];
 }
@@ -108,6 +110,7 @@ export interface UpdateBatchPayload {
   type: BatchType;
   timeSlot: string;
   studentLimit?: number;
+  monthlyFeeInr: number;
   studentIds: number[];
 }
 
@@ -178,7 +181,7 @@ export interface SaveAttendancePayload {
 
 const TOKEN_STORAGE_KEY = "chess-admin-auth-token";
 const USER_STORAGE_KEY = "chess-admin-auth-user";
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") || "http://localhost:8095";
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") || "http://localhost:8090";
 
 interface ErrorPayload {
   error?: string;

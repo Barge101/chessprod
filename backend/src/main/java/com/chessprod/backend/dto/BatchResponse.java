@@ -13,6 +13,7 @@ public record BatchResponse(
         BatchType type,
         String timeSlot,
         Integer studentLimit,
+        Integer monthlyFeeInr,
         Long coachId,
         String coachName,
         Integer studentCount,

@@ -24,6 +24,10 @@ public record UpdateBatchRequest(
         @Positive(message = "Student limit must be greater than zero")
         Integer studentLimit,
 
+        @NotNull(message = "Monthly fee is required")
+        @Positive(message = "Monthly fee must be greater than zero")
+        Integer monthlyFeeInr,
+
         @NotNull(message = "Student list is required")
         List<Long> studentIds) {
 }

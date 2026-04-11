@@ -46,6 +46,9 @@ public class Batch {
     @Column
     private Integer studentLimit;
 
+    @Column
+    private Integer monthlyFeeInr;
+
     @ManyToOne(optional = false)
     @JoinColumn(name = "coach_id", nullable = false)
     private User coach;

@@ -25,7 +25,6 @@ import com.chessprod.backend.dto.CreateStudentPaymentOrderResponse;
 import com.chessprod.backend.dto.StudentPaymentItemResponse;
 import com.chessprod.backend.dto.StudentPaymentOverviewResponse;
 import com.chessprod.backend.dto.StudentPaymentSummaryResponse;
-import com.chessprod.backend.dto.UserProfileResponse;
 import com.chessprod.backend.dto.VerifyStudentPaymentRequest;
 import com.chessprod.backend.entity.PaymentMethod;
 import com.chessprod.backend.entity.Role;
@@ -48,9 +47,6 @@ public class StudentPaymentService {
     private final StudentPaymentRepository studentPaymentRepository;
     private final UserRepository userRepository;
     private final ObjectMapper objectMapper;
-
-    @Value("${app.payments.monthly-fee-inr:1}")
-    private int monthlyFeeInr;
 
     @Value("${app.razorpay.key-id:}")
     private String razorpayKeyId;
@@ -194,21 +190,42 @@ public class StudentPaymentService {
     }
 
     private void ensureCurrentMonthPendingPayment(User student) {
+        if (student.getBatch() == null) {
+            return;
+        }
+
         YearMonth currentMonth = YearMonth.now();
         String monthKey = currentMonth.toString();
-        int configuredAmountInPaise = monthlyFeeInr * 100;
-        String batchName = student.getBatch() != null ? student.getBatch().getName() : "General Batch";
+        if (student.getBatch().getMonthlyFeeInr() == null || student.getBatch().getMonthlyFeeInr() <= 0) {
+            throw new IllegalStateException("Monthly fee is not configured for your batch yet");
+        }
+
+        int configuredMonthlyFeeInr = student.getBatch().getMonthlyFeeInr();
+        int configuredAmountInPaise = configuredMonthlyFeeInr * 100;
+        String batchName = student.getBatch().getName();
         String monthName = currentMonth.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH);
         String configuredDescription = monthName + " Fee - " + batchName;
+        LocalDate configuredDueDate = currentMonth.atDay(1);
 
         StudentPayment existingPayment = studentPaymentRepository.findByStudentAndMonthKey(student, monthKey).orElse(null);
         if (existingPayment != null) {
-            if (existingPayment.getStatus() == StudentPaymentStatus.PENDING
-                    && existingPayment.getRazorpayPaymentId() == null
-                    && existingPayment.getRazorpayOrderId() == null) {
+            if (existingPayment.getStatus() == StudentPaymentStatus.PENDING) {
+                boolean detailsChanged = existingPayment.getAmountInPaise() != configuredAmountInPaise
+                        || !configuredDescription.equals(existingPayment.getDescription())
+                        || !configuredDueDate.equals(existingPayment.getDueDate());
+
                 existingPayment.setAmountInPaise(configuredAmountInPaise);
                 existingPayment.setDescription(configuredDescription);
-                existingPayment.setDueDate(currentMonth.atDay(1));
+                existingPayment.setDueDate(configuredDueDate);
+
+                if (detailsChanged) {
+                    existingPayment.setReceipt(null);
+                    existingPayment.setRazorpayOrderId(null);
+                    existingPayment.setRazorpayPaymentId(null);
+                    existingPayment.setRazorpaySignature(null);
+                    existingPayment.setMethod(null);
+                }
+
                 studentPaymentRepository.save(existingPayment);
             }
             return;
@@ -221,7 +238,7 @@ public class StudentPaymentService {
                 .currency("INR")
                 .status(StudentPaymentStatus.PENDING)
                 .monthKey(monthKey)
-                .dueDate(currentMonth.atDay(1))
+                .dueDate(configuredDueDate)
                 .build();
 
         studentPaymentRepository.save(payment);
