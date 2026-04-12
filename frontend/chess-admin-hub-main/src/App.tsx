@@ -14,7 +14,7 @@ import PaymentsPage from "./pages/PaymentsPage";
 import EnquiriesPage from "./pages/EnquiriesPage";
 import ReportsPage from "./pages/ReportsPage";
 import SettingsPage from "./pages/SettingsPage";
-import StudentProfilePage from "./pages/student/StudentProfilePage";
+import StudentProfileLivePage from "./pages/student/StudentProfileLivePage";
 import StudentSchedulePage from "./pages/student/StudentSchedulePage";
 import StudentAttendancePage from "./pages/student/StudentAttendancePage";
 import StudentPaymentsPage from "./pages/student/StudentPaymentsPage";
@@ -141,7 +141,7 @@ const App = () => (
             path="/student"
             element={
               <ProtectedRoute allowedRoles={["STUDENT"]}>
-                <StudentProfilePage />
+                <StudentProfileLivePage />
               </ProtectedRoute>
             }
           />

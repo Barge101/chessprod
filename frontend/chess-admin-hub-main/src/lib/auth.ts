@@ -76,6 +76,10 @@ export interface UpdateProfilePayload {
   lastName: string;
   email: string;
   phoneNumber: string;
+  age?: number | null;
+  address?: string | null;
+  parentName?: string | null;
+  parentContact?: string | null;
 }
 
 export interface ChangePasswordPayload {
@@ -178,7 +182,7 @@ export interface UpdateBatchPayload {
 }
 
 export type StudentPaymentStatus = "PENDING" | "PAID" | "FAILED";
-export type PaymentMethod = "RAZORPAY";
+export type PaymentMethod = "RAZORPAY" | "CASH";
 
 export interface StudentPaymentItem {
   id: number;
@@ -188,6 +192,7 @@ export interface StudentPaymentItem {
   currency: string;
   status: StudentPaymentStatus;
   method: PaymentMethod | null;
+  adminComment: string | null;
   dueDate: string | null;
   paidAt: string | null;
   createdAt: string;
@@ -214,6 +219,36 @@ export interface StudentPaymentOrderResponse {
   studentName: string;
   studentEmail: string;
   description: string;
+}
+
+export interface ManagedStudentPaymentRow {
+  paymentId: number;
+  paymentCode: string;
+  studentId: number;
+  studentName: string;
+  amountInPaise: number;
+  currency: string;
+  status: StudentPaymentStatus;
+  method: PaymentMethod | null;
+  adminComment: string | null;
+  dueDate: string | null;
+  paidAt: string | null;
+  createdAt: string;
+}
+
+export interface ManagedStudentPaymentBatch {
+  batchId: number;
+  batchName: string;
+  coachName: string;
+  schedule: string;
+  payments: ManagedStudentPaymentRow[];
+}
+
+export interface ManagedStudentPaymentsOverview {
+  monthKey: string;
+  totalCollectedInPaise: number;
+  pendingInPaise: number;
+  batches: ManagedStudentPaymentBatch[];
 }
 
 export interface AttendanceStudent {
@@ -245,7 +280,11 @@ export interface SaveAttendancePayload {
 
 const TOKEN_STORAGE_KEY = "chess-admin-auth-token";
 const USER_STORAGE_KEY = "chess-admin-auth-user";
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") || "http://localhost:8085";
+const API_BASE_URL =
+  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(
+    /\/$/,
+    "",
+  ) || "http://localhost:8090";
 
 interface ErrorPayload {
   error?: string;
@@ -297,7 +336,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.text()) as T;
 }
 
-async function authenticatedRequest<T>(path: string, init?: RequestInit): Promise<T> {
+async function authenticatedRequest<T>(
+  path: string,
+  init?: RequestInit,
+): Promise<T> {
   const token = getStoredToken();
   if (!token) {
     throw new Error("Missing authentication token");
@@ -365,17 +407,24 @@ export async function signup(payload: SignupPayload) {
 }
 
 export async function fetchCurrentUser() {
-  const user = await authenticatedRequest<AuthUser>("/api/users/me");
+  const user = await authenticatedRequest<UserProfileResponse>("/api/users/me");
 
   localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
   return user;
 }
 
+export async function fetchMyProfile() {
+  return authenticatedRequest<UserProfileResponse>("/api/users/me");
+}
+
 export async function updateMyProfile(payload: UpdateProfilePayload) {
-  const response = await authenticatedRequest<AuthResponse>("/api/users/me/profile", {
-    method: "PATCH",
-    body: JSON.stringify(payload),
-  });
+  const response = await authenticatedRequest<AuthResponse>(
+    "/api/users/me/profile",
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    },
+  );
 
   setStoredAuth(response);
   return response;
@@ -400,14 +449,22 @@ export async function fetchAllCoaches() {
 }
 
 export async function fetchCoach(coachId: number) {
-  return authenticatedRequest<UserProfileResponse>(`/api/admin/coaches/${coachId}`);
+  return authenticatedRequest<UserProfileResponse>(
+    `/api/admin/coaches/${coachId}`,
+  );
 }
 
-export async function updateCoach(coachId: number, payload: UpdateCoachPayload) {
-  return authenticatedRequest<UserProfileResponse>(`/api/admin/coaches/${coachId}`, {
-    method: "PATCH",
-    body: JSON.stringify(payload),
-  });
+export async function updateCoach(
+  coachId: number,
+  payload: UpdateCoachPayload,
+) {
+  return authenticatedRequest<UserProfileResponse>(
+    `/api/admin/coaches/${coachId}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    },
+  );
 }
 
 export async function deleteCoach(coachId: number) {
@@ -425,19 +482,27 @@ export async function fetchCoachStudents() {
 }
 
 export async function fetchStudent(studentId: number) {
-  return authenticatedRequest<UserProfileResponse>(`/api/admin/students/${studentId}`);
+  return authenticatedRequest<UserProfileResponse>(
+    `/api/admin/students/${studentId}`,
+  );
 }
 
 export async function fetchCoachStudent(studentId: number) {
-  return authenticatedRequest<UserProfileResponse>(`/api/coach/students/${studentId}`);
+  return authenticatedRequest<UserProfileResponse>(
+    `/api/coach/students/${studentId}`,
+  );
 }
 
 export async function fetchStudentChessComStats(studentId: number) {
-  return authenticatedRequest<ChessComStatsResponse>(`/api/admin/students/${studentId}/chess-com/stats`);
+  return authenticatedRequest<ChessComStatsResponse>(
+    `/api/admin/students/${studentId}/chess-com/stats`,
+  );
 }
 
 export async function fetchCoachStudentChessComStats(studentId: number) {
-  return authenticatedRequest<ChessComStatsResponse>(`/api/coach/students/${studentId}/chess-com/stats`);
+  return authenticatedRequest<ChessComStatsResponse>(
+    `/api/coach/students/${studentId}/chess-com/stats`,
+  );
 }
 
 export async function createStudent(payload: CreateStudentPayload) {
@@ -454,18 +519,30 @@ export async function createCoachStudent(payload: CreateStudentPayload) {
   });
 }
 
-export async function updateStudent(studentId: number, payload: UpdateStudentPayload) {
-  return authenticatedRequest<UserProfileResponse>(`/api/admin/students/${studentId}`, {
-    method: "PATCH",
-    body: JSON.stringify(payload),
-  });
+export async function updateStudent(
+  studentId: number,
+  payload: UpdateStudentPayload,
+) {
+  return authenticatedRequest<UserProfileResponse>(
+    `/api/admin/students/${studentId}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    },
+  );
 }
 
-export async function updateCoachStudent(studentId: number, payload: UpdateStudentPayload) {
-  return authenticatedRequest<UserProfileResponse>(`/api/coach/students/${studentId}`, {
-    method: "PATCH",
-    body: JSON.stringify(payload),
-  });
+export async function updateCoachStudent(
+  studentId: number,
+  payload: UpdateStudentPayload,
+) {
+  return authenticatedRequest<UserProfileResponse>(
+    `/api/coach/students/${studentId}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    },
+  );
 }
 
 export async function deleteStudent(studentId: number) {
@@ -495,21 +572,29 @@ export async function createBatch(payload: CreateBatchPayload) {
   });
 }
 
-export async function createCoachBatch(payload: Omit<CreateBatchPayload, "coachId">) {
+export async function createCoachBatch(
+  payload: Omit<CreateBatchPayload, "coachId">,
+) {
   return authenticatedRequest<BatchResponse>("/api/coach/batches", {
     method: "POST",
     body: JSON.stringify(payload),
   });
 }
 
-export async function updateBatch(batchId: number, payload: UpdateBatchPayload) {
+export async function updateBatch(
+  batchId: number,
+  payload: UpdateBatchPayload,
+) {
   return authenticatedRequest<BatchResponse>(`/api/admin/batches/${batchId}`, {
     method: "PATCH",
     body: JSON.stringify(payload),
   });
 }
 
-export async function updateCoachBatch(batchId: number, payload: UpdateBatchPayload) {
+export async function updateCoachBatch(
+  batchId: number,
+  payload: UpdateBatchPayload,
+) {
   return authenticatedRequest<BatchResponse>(`/api/coach/batches/${batchId}`, {
     method: "PATCH",
     body: JSON.stringify(payload),
@@ -532,13 +617,33 @@ export async function fetchStudentPayments() {
   return authenticatedRequest<StudentPaymentOverview>("/api/student/payments");
 }
 
-export async function fetchCoachAttendance(batchId: number, attendanceDate: string) {
+export async function fetchAdminManagedStudentPayments() {
+  return authenticatedRequest<ManagedStudentPaymentsOverview>("/api/student/payments/admin/overview");
+}
+
+export async function fetchCoachManagedStudentPayments() {
+  return authenticatedRequest<ManagedStudentPaymentsOverview>("/api/student/payments/coach/overview");
+}
+
+export async function markStudentPaymentPaidByAdmin(paymentId: number, comment: string) {
+  return authenticatedRequest<StudentPaymentItem>(`/api/student/payments/admin/${paymentId}/mark-paid`, {
+    method: "PATCH",
+    body: JSON.stringify({ comment }),
+  });
+}
+
+export async function fetchCoachAttendance(
+  batchId: number,
+  attendanceDate: string,
+) {
   const params = new URLSearchParams({
     batchId: String(batchId),
     attendanceDate,
   });
 
-  return authenticatedRequest<AttendanceResponse>(`/api/coach/attendance?${params.toString()}`);
+  return authenticatedRequest<AttendanceResponse>(
+    `/api/coach/attendance?${params.toString()}`,
+  );
 }
 
 export async function saveCoachAttendance(payload: SaveAttendancePayload) {
@@ -549,9 +654,12 @@ export async function saveCoachAttendance(payload: SaveAttendancePayload) {
 }
 
 export async function createStudentPaymentOrder(paymentId: number) {
-  return authenticatedRequest<StudentPaymentOrderResponse>(`/api/student/payments/${paymentId}/order`, {
-    method: "POST",
-  });
+  return authenticatedRequest<StudentPaymentOrderResponse>(
+    `/api/student/payments/${paymentId}/order`,
+    {
+      method: "POST",
+    },
+  );
 }
 
 export async function verifyStudentPayment(
@@ -562,10 +670,13 @@ export async function verifyStudentPayment(
     razorpaySignature: string;
   },
 ) {
-  return authenticatedRequest<StudentPaymentItem>(`/api/student/payments/${paymentId}/verify`, {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
+  return authenticatedRequest<StudentPaymentItem>(
+    `/api/student/payments/${paymentId}/verify`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+  );
 }
 
 export function getApiBaseUrl() {

@@ -12,7 +12,11 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { normalizePhoneNumberInput } from "@/lib/phone";
 
-export function DashboardHeader() {
+interface DashboardHeaderProps {
+  profileShortcutEnabled?: boolean;
+}
+
+export function DashboardHeader({ profileShortcutEnabled = true }: DashboardHeaderProps) {
   const navigate = useNavigate();
   const [profileOpen, setProfileOpen] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
@@ -117,9 +121,10 @@ export function DashboardHeader() {
       <div className="flex items-center gap-3">
         <button
           type="button"
-          onClick={openProfile}
-          className="flex items-center gap-3 rounded-md p-1 text-left transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={profileShortcutEnabled ? openProfile : undefined}
+          className="flex items-center gap-3 rounded-md p-1 text-left transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:hover:bg-transparent"
           aria-label="Edit profile"
+          disabled={!profileShortcutEnabled}
         >
           <Avatar className="h-8 w-8">
             <AvatarFallback className="bg-primary text-primary-foreground text-xs font-medium">
@@ -136,7 +141,7 @@ export function DashboardHeader() {
         </Button>
       </div>
 
-      <Dialog open={profileOpen} onOpenChange={setProfileOpen}>
+      <Dialog open={profileShortcutEnabled && profileOpen} onOpenChange={setProfileOpen}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">

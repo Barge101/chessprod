@@ -17,6 +17,7 @@ public record StudentPaymentItemResponse(
         String currency,
         StudentPaymentStatus status,
         PaymentMethod method,
+        String adminComment,
         LocalDate dueDate,
         LocalDateTime paidAt,
         LocalDateTime createdAt) {

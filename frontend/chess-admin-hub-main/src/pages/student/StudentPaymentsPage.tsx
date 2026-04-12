@@ -40,6 +40,10 @@ function getMethodLabel(method: PaymentMethod | null) {
     return "Razorpay";
   }
 
+  if (method === "CASH") {
+    return "Cash";
+  }
+
   return "Pending";
 }
 
@@ -238,6 +242,7 @@ export default function StudentPaymentsPage() {
                   <TableHead>Date</TableHead>
                   <TableHead>Description</TableHead>
                   <TableHead>Method</TableHead>
+                  <TableHead>Comment</TableHead>
                   <TableHead>Amount</TableHead>
                   <TableHead>Status</TableHead>
                 </TableRow>
@@ -245,7 +250,7 @@ export default function StudentPaymentsPage() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="py-8 text-center text-sm text-muted-foreground">
+                    <TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">
                       Loading payment history...
                     </TableCell>
                   </TableRow>
@@ -260,6 +265,9 @@ export default function StudentPaymentsPage() {
                           {getMethodLabel(payment.method)}
                         </Badge>
                       </TableCell>
+                      <TableCell className="max-w-[240px] text-xs text-muted-foreground">
+                        {payment.adminComment?.trim() || "-"}
+                      </TableCell>
                       <TableCell className="text-sm font-medium">{formatRupees(payment.amountInPaise)}</TableCell>
                       <TableCell>
                         <Badge variant="secondary" className="border-0 bg-success/10 text-success">
@@ -271,7 +279,7 @@ export default function StudentPaymentsPage() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={6} className="py-8 text-center text-sm text-muted-foreground">
+                    <TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">
                       No completed payments yet.
                     </TableCell>
                   </TableRow>

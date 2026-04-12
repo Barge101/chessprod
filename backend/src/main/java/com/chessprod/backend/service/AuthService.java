@@ -412,6 +412,13 @@ public class AuthService {
         user.setEmail(normalizedEmail);
         user.setPhoneNumber(request.phoneNumber());
 
+        if (user.getRole() == Role.STUDENT) {
+            user.setAge(request.age());
+            user.setAddress(normalizeOptional(request.address()));
+            user.setParentName(normalizeOptional(request.parentName()));
+            user.setParentContact(normalizeOptional(request.parentContact()));
+        }
+
         return buildResponse(userRepository.save(user), "Profile updated successfully");
     }
 

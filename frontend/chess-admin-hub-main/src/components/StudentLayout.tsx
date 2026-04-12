@@ -12,7 +12,7 @@ export function StudentLayout({ children }: StudentLayoutProps) {
       <div className="min-h-screen flex w-full">
         <StudentSidebar />
         <div className="flex-1 flex flex-col">
-          <DashboardHeader />
+          <DashboardHeader profileShortcutEnabled={false} />
           <main className="flex-1 p-6 overflow-auto">
             {children}
           </main>

@@ -76,6 +76,9 @@ public class StudentPayment {
     @Column(length = 40)
     private String receipt;
 
+    @Column(length = 500)
+    private String adminComment;
+
     @Column
     private LocalDateTime paidAt;
 

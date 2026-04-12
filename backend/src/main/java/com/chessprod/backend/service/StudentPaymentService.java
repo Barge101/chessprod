@@ -14,6 +14,7 @@ import java.util.Base64;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -22,15 +23,21 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import com.chessprod.backend.dto.CreateStudentPaymentOrderResponse;
+import com.chessprod.backend.dto.MarkStudentPaymentPaidRequest;
+import com.chessprod.backend.dto.ManagedStudentPaymentBatchResponse;
+import com.chessprod.backend.dto.ManagedStudentPaymentRowResponse;
+import com.chessprod.backend.dto.ManagedStudentPaymentsOverviewResponse;
 import com.chessprod.backend.dto.StudentPaymentItemResponse;
 import com.chessprod.backend.dto.StudentPaymentOverviewResponse;
 import com.chessprod.backend.dto.StudentPaymentSummaryResponse;
 import com.chessprod.backend.dto.VerifyStudentPaymentRequest;
+import com.chessprod.backend.entity.Batch;
 import com.chessprod.backend.entity.PaymentMethod;
 import com.chessprod.backend.entity.Role;
 import com.chessprod.backend.entity.StudentPayment;
 import com.chessprod.backend.entity.StudentPaymentStatus;
 import com.chessprod.backend.entity.User;
+import com.chessprod.backend.repository.BatchRepository;
 import com.chessprod.backend.repository.StudentPaymentRepository;
 import com.chessprod.backend.repository.UserRepository;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -44,6 +51,7 @@ public class StudentPaymentService {
 
     private static final String RAZORPAY_ORDERS_URL = "https://api.razorpay.com/v1/orders";
 
+    private final BatchRepository batchRepository;
     private final StudentPaymentRepository studentPaymentRepository;
     private final UserRepository userRepository;
     private final ObjectMapper objectMapper;
@@ -55,6 +63,19 @@ public class StudentPaymentService {
     private String razorpayKeySecret;
 
     private final HttpClient httpClient = HttpClient.newHttpClient();
+
+    public ManagedStudentPaymentsOverviewResponse getManagedStudentPaymentsOverviewForAdmin() {
+        return buildManagedStudentPaymentsOverview(batchRepository.findAllByOrderByNameAsc());
+    }
+
+    public ManagedStudentPaymentsOverviewResponse getManagedStudentPaymentsOverviewForCoach(String email) {
+        User coach = getUserByEmail(email);
+        if (coach.getRole() != Role.COACH) {
+            throw new IllegalStateException("Only coach accounts can access coach student payments");
+        }
+
+        return buildManagedStudentPaymentsOverview(batchRepository.findAllByCoachIdOrderByNameAsc(coach.getId()));
+    }
 
     public StudentPaymentOverviewResponse getStudentPaymentOverview(String email) {
         User student = getStudentByEmail(email);
@@ -91,6 +112,26 @@ public class StudentPaymentService {
                 .pendingPayments(pendingPayments.stream().map(this::buildItemResponse).toList())
                 .paymentHistory(paymentHistory.stream().map(this::buildItemResponse).toList())
                 .build();
+    }
+
+    public StudentPaymentItemResponse markPaymentPaidByAdmin(Long paymentId, MarkStudentPaymentPaidRequest request) {
+        StudentPayment payment = studentPaymentRepository.findById(paymentId)
+                .orElseThrow(() -> new IllegalArgumentException("Payment request not found"));
+
+        if (payment.getStatus() == StudentPaymentStatus.PAID) {
+            return buildItemResponse(payment);
+        }
+
+        payment.setStatus(StudentPaymentStatus.PAID);
+        payment.setMethod(PaymentMethod.CASH);
+        payment.setAdminComment(request.comment().trim());
+        payment.setPaidAt(LocalDateTime.now());
+        payment.setRazorpayOrderId(null);
+        payment.setRazorpayPaymentId(null);
+        payment.setRazorpaySignature(null);
+        payment.setReceipt(null);
+
+        return buildItemResponse(studentPaymentRepository.save(payment));
     }
 
     public CreateStudentPaymentOrderResponse createOrder(String email, Long paymentId) {
@@ -181,12 +222,71 @@ public class StudentPaymentService {
     }
 
     private User getStudentByEmail(String email) {
-        User user = userRepository.findByEmail(email.trim().toLowerCase())
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        User user = getUserByEmail(email);
         if (user.getRole() != Role.STUDENT) {
             throw new IllegalStateException("Only student accounts can access student payments");
         }
         return user;
+    }
+
+    private User getUserByEmail(String email) {
+        return userRepository.findByEmail(email.trim().toLowerCase())
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+    }
+
+    private ManagedStudentPaymentsOverviewResponse buildManagedStudentPaymentsOverview(List<Batch> batches) {
+        YearMonth currentMonth = YearMonth.now();
+        String monthKey = currentMonth.toString();
+        int totalCollectedInPaise = 0;
+        int pendingInPaise = 0;
+
+        List<ManagedStudentPaymentBatchResponse> batchResponses = batches.stream()
+                .map(batch -> {
+                    List<ManagedStudentPaymentRowResponse> rows = userRepository.findAllByBatchIdOrderByFirstNameAscLastNameAsc(batch.getId())
+                            .stream()
+                            .map(student -> {
+                                if (student.getBatch() != null && student.getBatch().getMonthlyFeeInr() != null
+                                        && student.getBatch().getMonthlyFeeInr() > 0) {
+                                    ensureCurrentMonthPendingPayment(student);
+                                }
+
+                                Optional<StudentPayment> payment = studentPaymentRepository.findByStudentAndMonthKey(student, monthKey);
+                                if (payment.isEmpty()) {
+                                    return null;
+                                }
+
+                                return buildManagedRowResponse(payment.get());
+                            })
+                            .filter(java.util.Objects::nonNull)
+                            .toList();
+
+                    return ManagedStudentPaymentBatchResponse.builder()
+                            .batchId(batch.getId())
+                            .batchName(batch.getName())
+                            .coachName((batch.getCoach().getFirstName() + " " + batch.getCoach().getLastName()).trim())
+                            .schedule(batch.getTimeSlot() != null ? batch.getTimeSlot() : "Schedule TBD")
+                            .payments(rows)
+                            .build();
+                })
+                .filter(batch -> !batch.payments().isEmpty())
+                .toList();
+
+        for (ManagedStudentPaymentBatchResponse batch : batchResponses) {
+            for (ManagedStudentPaymentRowResponse payment : batch.payments()) {
+                if (payment.status() == StudentPaymentStatus.PAID) {
+                    totalCollectedInPaise += payment.amountInPaise();
+                } else if (payment.status() == StudentPaymentStatus.PENDING) {
+                    pendingInPaise += payment.amountInPaise();
+                }
+            }
+        }
+
+        return ManagedStudentPaymentsOverviewResponse.builder()
+                .monthKey(monthKey)
+                .totalCollectedInPaise(totalCollectedInPaise)
+                .pendingInPaise(pendingInPaise)
+                .batches(batchResponses)
+                .build();
     }
 
     private void ensureCurrentMonthPendingPayment(User student) {
@@ -279,6 +379,24 @@ public class StudentPaymentService {
                 .currency(payment.getCurrency())
                 .status(payment.getStatus())
                 .method(payment.getMethod())
+                .adminComment(payment.getAdminComment())
+                .dueDate(payment.getDueDate())
+                .paidAt(payment.getPaidAt())
+                .createdAt(payment.getCreatedAt())
+                .build();
+    }
+
+    private ManagedStudentPaymentRowResponse buildManagedRowResponse(StudentPayment payment) {
+        return ManagedStudentPaymentRowResponse.builder()
+                .paymentId(payment.getId())
+                .paymentCode("PAY-" + String.format("%03d", payment.getId()))
+                .studentId(payment.getStudent().getId())
+                .studentName((payment.getStudent().getFirstName() + " " + payment.getStudent().getLastName()).trim())
+                .amountInPaise(payment.getAmountInPaise())
+                .currency(payment.getCurrency())
+                .status(payment.getStatus())
+                .method(payment.getMethod())
+                .adminComment(payment.getAdminComment())
                 .dueDate(payment.getDueDate())
                 .paidAt(payment.getPaidAt())
                 .createdAt(payment.getCreatedAt())

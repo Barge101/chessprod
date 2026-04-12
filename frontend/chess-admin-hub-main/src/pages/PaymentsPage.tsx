@@ -1,27 +1,25 @@
+import { useEffect, useState } from "react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CheckCircle } from "lucide-react";
+import { toast } from "@/components/ui/sonner";
+import {
+  fetchAdminManagedStudentPayments,
+  fetchCoachManagedStudentPayments,
+  getStoredUser,
+  markStudentPaymentPaidByAdmin,
+  type ManagedStudentPaymentBatch,
+  type ManagedStudentPaymentRow,
+  type ManagedStudentPaymentsOverview,
+} from "@/lib/auth";
 
 type PaymentStatus = "Paid" | "Due" | "Overdue" | "Scheduled";
-
-interface StudentPaymentRow {
-  student: string;
-  amount: string;
-  due: string;
-  mode: string;
-  status: "Paid" | "Due" | "Overdue";
-}
-
-interface StudentBatch {
-  batchName: string;
-  coach: string;
-  schedule: string;
-  payments: StudentPaymentRow[];
-}
 
 interface CoachPaymentRow {
   coach: string;
@@ -32,48 +30,10 @@ interface CoachPaymentRow {
   status: "Paid" | "Due" | "Scheduled";
 }
 
-const studentPaymentBatches: StudentBatch[] = [
-  {
-    batchName: "Beginner Batch A",
-    coach: "Coach Rohan",
-    schedule: "Mon, Wed, Fri - 5:00 PM",
-    payments: [
-      { student: "Sneha Patel", amount: "Rs. 5,000", due: "2026-03-25", mode: "UPI", status: "Due" },
-      { student: "Vikram Rao", amount: "Rs. 5,000", due: "2026-03-20", mode: "-", status: "Overdue" },
-      { student: "Arjun Mehta", amount: "Rs. 5,000", due: "2026-03-15", mode: "Online", status: "Paid" },
-    ],
-  },
-  {
-    batchName: "Intermediate Batch B",
-    coach: "Coach Meera",
-    schedule: "Tue, Thu - 6:30 PM",
-    payments: [
-      { student: "Priya Nair", amount: "Rs. 5,500", due: "2026-03-28", mode: "-", status: "Due" },
-      { student: "Ravi Kumar", amount: "Rs. 13,500", due: "2026-03-10", mode: "Cash", status: "Paid" },
-      { student: "Ananya Singh", amount: "Rs. 5,500", due: "2026-03-05", mode: "Online", status: "Paid" },
-    ],
-  },
-  {
-    batchName: "Advanced Tournament Batch",
-    coach: "Coach Aditya",
-    schedule: "Sat, Sun - 10:00 AM",
-    payments: [
-      { student: "Meera Joshi", amount: "Rs. 7,000", due: "2026-03-01", mode: "Cash", status: "Paid" },
-      { student: "Kabir Shah", amount: "Rs. 7,000", due: "2026-03-30", mode: "-", status: "Due" },
-    ],
-  },
-];
-
 const coachPayments: CoachPaymentRow[] = [
   { coach: "Coach Rohan", batch: "Beginner Batch A", amount: "Rs. 18,000", payoutDate: "2026-03-31", mode: "Bank Transfer", status: "Due" },
   { coach: "Coach Meera", batch: "Intermediate Batch B", amount: "Rs. 24,000", payoutDate: "2026-03-31", mode: "Bank Transfer", status: "Scheduled" },
   { coach: "Coach Aditya", batch: "Advanced Tournament Batch", amount: "Rs. 28,000", payoutDate: "2026-03-29", mode: "UPI", status: "Paid" },
-];
-
-const studentSummaryCards = [
-  { title: "Total Collected", value: "Rs. 4,85,000", tone: "text-foreground" },
-  { title: "Pending Amount", value: "Rs. 22,500", tone: "text-warning" },
-  { title: "Online Fee (2.36%)", value: "Convenience fee applied on online payments", tone: "text-muted-foreground", compact: true },
 ];
 
 const coachSummaryCards = [
@@ -88,6 +48,50 @@ const getStatusStyle = (status: PaymentStatus) => {
   if (status === "Scheduled") return "bg-primary/10 text-primary border-0";
   return "bg-warning/10 text-warning border-0";
 };
+
+function formatRupees(amountInPaise: number) {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  }).format(amountInPaise / 100);
+}
+
+function formatDate(value: string | null) {
+  if (!value) {
+    return "-";
+  }
+
+  return new Date(value).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function getMethodLabel(method: ManagedStudentPaymentRow["method"]) {
+  if (method === "RAZORPAY") {
+    return "Razorpay";
+  }
+
+  if (method === "CASH") {
+    return "Cash";
+  }
+
+  return "-";
+}
+
+function getStudentStatus(payment: ManagedStudentPaymentRow): Exclude<PaymentStatus, "Scheduled"> {
+  if (payment.status === "PAID") {
+    return "Paid";
+  }
+
+  if (payment.dueDate && new Date(payment.dueDate) < new Date(new Date().toDateString())) {
+    return "Overdue";
+  }
+
+  return "Due";
+}
 
 function SummaryCards({
   cards,
@@ -109,6 +113,92 @@ function SummaryCards({
 }
 
 export default function PaymentsPage() {
+  const user = getStoredUser();
+  const isAdmin = user?.role === "ADMIN";
+  const isCoach = user?.role === "COACH";
+  const [studentPayments, setStudentPayments] = useState<ManagedStudentPaymentsOverview | null>(null);
+  const [loadingStudents, setLoadingStudents] = useState(true);
+  const [markingPaymentId, setMarkingPaymentId] = useState<number | null>(null);
+  const [selectedPayment, setSelectedPayment] = useState<ManagedStudentPaymentRow | null>(null);
+  const [commentDialogOpen, setCommentDialogOpen] = useState(false);
+  const [paymentComment, setPaymentComment] = useState("");
+
+  async function loadStudentPayments() {
+    const request = isCoach ? fetchCoachManagedStudentPayments : fetchAdminManagedStudentPayments;
+    const response = await request();
+    setStudentPayments(response);
+  }
+
+  useEffect(() => {
+    loadStudentPayments()
+      .catch((error) => {
+        const message = error instanceof Error ? error.message : "Unable to load student payments right now.";
+        toast.error(message);
+      })
+      .finally(() => {
+        setLoadingStudents(false);
+      });
+  }, [isCoach]);
+
+  function openMarkPaidDialog(payment: ManagedStudentPaymentRow) {
+    setSelectedPayment(payment);
+    setPaymentComment("");
+    setCommentDialogOpen(true);
+  }
+
+  async function handleMarkPaid() {
+    if (!selectedPayment) {
+      return;
+    }
+
+    const comment = paymentComment.trim();
+    if (!comment) {
+      toast.error("Please add a comment before marking this payment as paid.");
+      return;
+    }
+
+    if (comment.length > 500) {
+      toast.error("Comment must be 500 characters or fewer.");
+      return;
+    }
+
+    const payment = selectedPayment;
+    setMarkingPaymentId(payment.paymentId);
+
+    try {
+      await markStudentPaymentPaidByAdmin(payment.paymentId, comment);
+      await loadStudentPayments();
+      toast.success(`Marked ${payment.studentName}'s payment as paid.`);
+      setCommentDialogOpen(false);
+      setSelectedPayment(null);
+      setPaymentComment("");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unable to mark payment as paid right now.";
+      toast.error(message);
+    } finally {
+      setMarkingPaymentId(null);
+    }
+  }
+
+  const studentSummaryCards = [
+    {
+      title: "Total Collected",
+      value: loadingStudents || !studentPayments ? "--" : formatRupees(studentPayments.totalCollectedInPaise),
+      tone: "text-foreground",
+    },
+    {
+      title: "Pending Amount",
+      value: loadingStudents || !studentPayments ? "--" : formatRupees(studentPayments.pendingInPaise),
+      tone: "text-warning",
+    },
+    {
+      title: "Billing Month",
+      value: loadingStudents || !studentPayments ? "Loading..." : studentPayments.monthKey,
+      tone: "text-muted-foreground",
+      compact: true,
+    },
+  ];
+
   return (
     <DashboardLayout>
       <div className="space-y-6">
@@ -126,56 +216,85 @@ export default function PaymentsPage() {
           <TabsContent value="students" className="space-y-6">
             <SummaryCards cards={studentSummaryCards} />
 
-            {studentPaymentBatches.map((batch) => (
-              <Card key={batch.batchName} className="card-shadow">
-                <CardContent className="space-y-4 p-0">
-                  <div className="flex flex-col gap-2 border-b px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <h2 className="text-lg font-semibold">{batch.batchName}</h2>
-                      <p className="text-sm text-muted-foreground">{batch.schedule}</p>
+            {loadingStudents ? (
+              <Card className="card-shadow">
+                <CardContent className="p-5 text-sm text-muted-foreground">Loading student payments...</CardContent>
+              </Card>
+            ) : studentPayments && studentPayments.batches.length > 0 ? (
+              studentPayments.batches.map((batch: ManagedStudentPaymentBatch) => (
+                <Card key={batch.batchId} className="card-shadow">
+                  <CardContent className="space-y-4 p-0">
+                    <div className="flex flex-col gap-2 border-b px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <h2 className="text-lg font-semibold">{batch.batchName}</h2>
+                        <p className="text-sm text-muted-foreground">{batch.schedule}</p>
+                      </div>
+                      <Badge variant="secondary" className="w-fit border-0 bg-muted text-foreground">
+                        {batch.coachName}
+                      </Badge>
                     </div>
-                    <Badge variant="secondary" className="w-fit border-0 bg-muted text-foreground">
-                      {batch.coach}
-                    </Badge>
-                  </div>
 
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Student</TableHead>
-                        <TableHead>Amount</TableHead>
-                        <TableHead>Due Date</TableHead>
-                        <TableHead>Mode</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead className="text-right">Action</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {batch.payments.map((payment) => (
-                        <TableRow key={payment.student + payment.due}>
-                          <TableCell className="font-medium">{payment.student}</TableCell>
-                          <TableCell>{payment.amount}</TableCell>
-                          <TableCell className="text-muted-foreground">{payment.due}</TableCell>
-                          <TableCell className="text-muted-foreground">{payment.mode}</TableCell>
-                          <TableCell>
-                            <Badge variant="secondary" className={getStatusStyle(payment.status)}>
-                              {payment.status}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-right">
-                            {payment.status !== "Paid" && (
-                              <Button size="sm" variant="outline" className="text-xs">
-                                <CheckCircle className="mr-1 h-3.5 w-3.5" /> Mark Paid
-                              </Button>
-                            )}
-                          </TableCell>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Student</TableHead>
+                          <TableHead>Payment ID</TableHead>
+                          <TableHead>Amount</TableHead>
+                          <TableHead>Due Date</TableHead>
+                          <TableHead>Mode</TableHead>
+                          <TableHead>Comment</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead className="text-right">Action</TableHead>
                         </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                      </TableHeader>
+                      <TableBody>
+                        {batch.payments.map((payment) => (
+                          <TableRow key={payment.paymentId}>
+                            <TableCell className="font-medium">{payment.studentName}</TableCell>
+                            <TableCell className="font-mono text-xs text-muted-foreground">{payment.paymentCode}</TableCell>
+                            <TableCell>{formatRupees(payment.amountInPaise)}</TableCell>
+                            <TableCell className="text-muted-foreground">{formatDate(payment.dueDate)}</TableCell>
+                            <TableCell className="text-muted-foreground">{getMethodLabel(payment.method)}</TableCell>
+                            <TableCell className="max-w-[260px] text-xs text-muted-foreground">
+                              {payment.adminComment?.trim() || "-"}
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="secondary" className={getStatusStyle(getStudentStatus(payment))}>
+                                {getStudentStatus(payment)}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              {payment.status === "PAID" ? (
+                                <span className="text-xs text-muted-foreground">Received</span>
+                              ) : isAdmin ? (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="text-xs"
+                                  disabled={markingPaymentId === payment.paymentId}
+                                  onClick={() => openMarkPaidDialog(payment)}
+                                >
+                                  <CheckCircle className="mr-1 h-3.5 w-3.5" />
+                                  Mark Paid
+                                </Button>
+                              ) : (
+                                <span className="text-xs text-muted-foreground">Awaiting student</span>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
+              ))
+            ) : (
+              <Card className="card-shadow">
+                <CardContent className="p-5 text-sm text-muted-foreground">
+                  No student payment records available yet.
                 </CardContent>
               </Card>
-            ))}
+            )}
           </TabsContent>
 
           <TabsContent value="coaches" className="space-y-6">
@@ -223,6 +342,70 @@ export default function PaymentsPage() {
             </Card>
           </TabsContent>
         </Tabs>
+
+        <Dialog
+          open={commentDialogOpen}
+          onOpenChange={(open) => {
+            setCommentDialogOpen(open);
+            if (!open) {
+              setSelectedPayment(null);
+              setPaymentComment("");
+            }
+          }}
+        >
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Mark Payment As Paid</DialogTitle>
+              <DialogDescription>
+                Add a required comment so offline cash or manual collections are clearly documented.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-3">
+              <div className="rounded-md border bg-muted/30 p-3 text-sm">
+                <p className="font-medium">{selectedPayment?.studentName ?? "Student payment"}</p>
+                <p className="text-muted-foreground">
+                  {selectedPayment ? `${selectedPayment.paymentCode} · ${formatRupees(selectedPayment.amountInPaise)}` : ""}
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-medium" htmlFor="payment-comment">
+                  Comment
+                </label>
+                <Textarea
+                  id="payment-comment"
+                  placeholder="Example: Cash received at academy front desk by Admin on monthly fee collection."
+                  value={paymentComment}
+                  onChange={(event) => setPaymentComment(event.target.value)}
+                  rows={4}
+                  maxLength={500}
+                />
+                <p className="text-xs text-muted-foreground">{paymentComment.trim().length}/500 characters</p>
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setCommentDialogOpen(false);
+                  setSelectedPayment(null);
+                  setPaymentComment("");
+                }}
+                disabled={markingPaymentId != null}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleMarkPaid}
+                disabled={markingPaymentId != null || !paymentComment.trim()}
+              >
+                {markingPaymentId != null ? "Saving..." : "Confirm Mark Paid"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </DashboardLayout>
   );
