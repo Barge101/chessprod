@@ -4,6 +4,7 @@ import com.chessprod.backend.entity.Role;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record SignupRequest(
@@ -25,6 +26,7 @@ public record SignupRequest(
 
         Role role,
 
-        @Size(max = 20, message = "Phone number can be at most 20 characters")
+        @NotBlank(message = "Phone number is required")
+        @Pattern(regexp = "^\\d{10}$", message = "Phone number must be exactly 10 digits")
         String phoneNumber) {
 }

@@ -8,5 +8,6 @@ public record AttendanceStudentResponse(
         String firstName,
         String lastName,
         String email,
+        ChessComProfile chessComProfile,
         boolean present) {
 }

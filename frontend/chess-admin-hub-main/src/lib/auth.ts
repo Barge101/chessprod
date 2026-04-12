@@ -6,6 +6,7 @@ export interface AuthUser {
   lastName: string;
   email: string;
   role: UserRole;
+  phoneNumber?: string | null;
 }
 
 export interface AuthResponse extends AuthUser {
@@ -32,6 +33,17 @@ export interface CreateCoachPayload {
   email: string;
   password: string;
   phoneNumber: string;
+  address: string;
+  chessComUsername: string;
+}
+
+export interface UpdateCoachPayload {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phoneNumber: string;
+  address: string;
+  chessComUsername: string;
 }
 
 export interface CreateStudentPayload {
@@ -44,6 +56,7 @@ export interface CreateStudentPayload {
   address: string;
   parentName: string;
   parentContact: string;
+  chessComUsername: string;
 }
 
 export interface UpdateStudentPayload {
@@ -55,6 +68,19 @@ export interface UpdateStudentPayload {
   address: string;
   parentName: string;
   parentContact: string;
+  chessComUsername: string;
+}
+
+export interface UpdateProfilePayload {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phoneNumber: string;
+}
+
+export interface ChangePasswordPayload {
+  currentPassword: string;
+  newPassword: string;
 }
 
 export interface UserProfileResponse extends AuthUser {
@@ -65,8 +91,44 @@ export interface UserProfileResponse extends AuthUser {
   address: string | null;
   parentName: string | null;
   parentContact: string | null;
+  chessComProfile: ChessComProfile | null;
   batchId: number | null;
   batchName: string | null;
+  coachId: number | null;
+  coachName: string | null;
+}
+
+export interface ChessComProfile {
+  username: string;
+  url: string | null;
+  avatar: string | null;
+  title: string | null;
+  name: string | null;
+  location: string | null;
+  country: string | null;
+  followers: number | null;
+  joinedAt: number | null;
+  lastOnlineAt: number | null;
+  status: string | null;
+  league: string | null;
+  streamer: boolean | null;
+  verified: boolean | null;
+}
+
+export interface ChessComCategoryStats {
+  key: string;
+  label: string;
+  rating: number | null;
+  games: number | null;
+  wins: number | null;
+  losses: number | null;
+  draws: number | null;
+  bestRating: number | null;
+}
+
+export interface ChessComStatsResponse {
+  username: string;
+  categories: ChessComCategoryStats[];
 }
 
 export interface BatchResponse {
@@ -87,6 +149,7 @@ export interface BatchStudentResponse {
   firstName: string;
   lastName: string;
   email: string;
+  chessComProfile: ChessComProfile | null;
 }
 
 export type BatchType =
@@ -158,6 +221,7 @@ export interface AttendanceStudent {
   firstName: string;
   lastName: string;
   email: string;
+  chessComProfile: ChessComProfile | null;
   present: boolean;
 }
 
@@ -181,7 +245,7 @@ export interface SaveAttendancePayload {
 
 const TOKEN_STORAGE_KEY = "chess-admin-auth-token";
 const USER_STORAGE_KEY = "chess-admin-auth-user";
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") || "http://localhost:8090";
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") || "http://localhost:8085";
 
 interface ErrorPayload {
   error?: string;
@@ -195,6 +259,7 @@ function buildUser(response: AuthResponse): AuthUser {
     lastName: response.lastName,
     email: response.email,
     role: response.role,
+    phoneNumber: response.phoneNumber,
   };
 }
 
@@ -306,6 +371,23 @@ export async function fetchCurrentUser() {
   return user;
 }
 
+export async function updateMyProfile(payload: UpdateProfilePayload) {
+  const response = await authenticatedRequest<AuthResponse>("/api/users/me/profile", {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+
+  setStoredAuth(response);
+  return response;
+}
+
+export async function changeMyPassword(payload: ChangePasswordPayload) {
+  return authenticatedRequest<string>("/api/users/me/password", {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
 export async function createCoach(payload: CreateCoachPayload) {
   return authenticatedRequest<UserProfileResponse>("/api/admin/coaches", {
     method: "POST",
@@ -317,12 +399,45 @@ export async function fetchAllCoaches() {
   return authenticatedRequest<UserProfileResponse[]>("/api/admin/coaches");
 }
 
+export async function fetchCoach(coachId: number) {
+  return authenticatedRequest<UserProfileResponse>(`/api/admin/coaches/${coachId}`);
+}
+
+export async function updateCoach(coachId: number, payload: UpdateCoachPayload) {
+  return authenticatedRequest<UserProfileResponse>(`/api/admin/coaches/${coachId}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteCoach(coachId: number) {
+  return authenticatedRequest<string>(`/api/admin/coaches/${coachId}`, {
+    method: "DELETE",
+  });
+}
+
 export async function fetchAllStudents() {
   return authenticatedRequest<UserProfileResponse[]>("/api/admin/students");
 }
 
 export async function fetchCoachStudents() {
   return authenticatedRequest<UserProfileResponse[]>("/api/coach/students");
+}
+
+export async function fetchStudent(studentId: number) {
+  return authenticatedRequest<UserProfileResponse>(`/api/admin/students/${studentId}`);
+}
+
+export async function fetchCoachStudent(studentId: number) {
+  return authenticatedRequest<UserProfileResponse>(`/api/coach/students/${studentId}`);
+}
+
+export async function fetchStudentChessComStats(studentId: number) {
+  return authenticatedRequest<ChessComStatsResponse>(`/api/admin/students/${studentId}/chess-com/stats`);
+}
+
+export async function fetchCoachStudentChessComStats(studentId: number) {
+  return authenticatedRequest<ChessComStatsResponse>(`/api/coach/students/${studentId}/chess-com/stats`);
 }
 
 export async function createStudent(payload: CreateStudentPayload) {

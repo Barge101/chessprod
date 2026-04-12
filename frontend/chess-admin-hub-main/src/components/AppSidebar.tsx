@@ -49,6 +49,7 @@ export function AppSidebar() {
   const collapsed = state === "collapsed";
   const user = getStoredUser();
   const menuItems = user?.role === "COACH" ? coachMenuItems : adminMenuItems;
+  const loginLabel = user?.role === "COACH" ? "Coach Login" : "Admin Login";
 
   return (
     <Sidebar collapsible="icon">
@@ -60,7 +61,7 @@ export function AppSidebar() {
           {!collapsed && (
             <div>
               <h2 className="text-sm font-semibold text-sidebar-accent-foreground">ChessMaster</h2>
-              <p className="text-xs text-sidebar-muted">Coaching Admin</p>
+              <p className="text-xs text-sidebar-muted">{loginLabel}</p>
             </div>
           )}
         </div>

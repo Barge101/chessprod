@@ -11,6 +11,7 @@ public record AuthResponse(
         String lastName,
         String email,
         Role role,
+        String phoneNumber,
         String token,
         String message) {
 }

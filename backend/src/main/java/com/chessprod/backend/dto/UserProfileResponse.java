@@ -18,6 +18,9 @@ public record UserProfileResponse(
         String address,
         String parentName,
         String parentContact,
+        ChessComProfile chessComProfile,
         Long batchId,
-        String batchName) {
+        String batchName,
+        Long coachId,
+        String coachName) {
 }

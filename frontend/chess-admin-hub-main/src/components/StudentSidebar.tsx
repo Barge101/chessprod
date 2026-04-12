@@ -38,7 +38,7 @@ export function StudentSidebar() {
           {!collapsed && (
             <div>
               <h2 className="text-sm font-semibold text-sidebar-accent-foreground">ChessMaster</h2>
-              <p className="text-xs text-sidebar-muted">Student Portal</p>
+              <p className="text-xs text-sidebar-muted">Student Login</p>
             </div>
           )}
         </div>

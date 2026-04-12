@@ -284,6 +284,12 @@ export default function AttendancePage() {
                             <div>
                               <span className="text-sm font-medium">{name}</span>
                               <p className="text-xs text-muted-foreground">{student.email}</p>
+                              {student.chessComProfile ? (
+                                <p className="text-xs text-muted-foreground">
+                                  Chess.com: {student.chessComProfile.username}
+                                  {student.chessComProfile.league ? ` · ${student.chessComProfile.league}` : ""}
+                                </p>
+                              ) : null}
                             </div>
                           </div>
 

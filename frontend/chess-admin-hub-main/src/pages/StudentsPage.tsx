@@ -1,17 +1,6 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { ExternalLink, Plus, Search } from "lucide-react";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -19,21 +8,19 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { normalizePhoneNumberInput } from "@/lib/phone";
 import {
   createStudent,
   createCoachStudent,
-  deleteStudent,
-  deleteCoachStudent,
   fetchAllStudents,
   fetchCoachStudents,
   getStoredUser,
-  updateStudent,
-  updateCoachStudent,
   type CreateStudentPayload,
   type UpdateStudentPayload,
   type UserProfileResponse,
 } from "@/lib/auth";
 import { toast } from "@/components/ui/sonner";
+import { useNavigate } from "react-router-dom";
 
 interface StudentFormState {
   firstName: string;
@@ -45,6 +32,7 @@ interface StudentFormState {
   address: string;
   parentName: string;
   parentContact: string;
+  chessComUsername: string;
 }
 
 const emptyStudentForm: StudentFormState = {
@@ -57,23 +45,23 @@ const emptyStudentForm: StudentFormState = {
   address: "",
   parentName: "",
   parentContact: "",
+  chessComUsername: "",
 };
 
-function mapStudentToForm(student: UserProfileResponse): StudentFormState {
-  return {
-    firstName: student.firstName,
-    lastName: student.lastName,
-    email: student.email,
-    password: "",
-    age: student.age != null ? String(student.age) : "",
-    phoneNumber: student.phoneNumber ?? "",
-    address: student.address ?? "",
-    parentName: student.parentName ?? "",
-    parentContact: student.parentContact ?? "",
-  };
+function formatChessComDate(value: number | null | undefined) {
+  if (!value) {
+    return "NA";
+  }
+
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(value * 1000));
 }
 
 export default function StudentsPage() {
+  const navigate = useNavigate();
   const user = getStoredUser();
   const isCoach = user?.role === "COACH";
   const [students, setStudents] = useState<UserProfileResponse[]>([]);
@@ -81,8 +69,6 @@ export default function StudentsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [deletingStudentId, setDeletingStudentId] = useState<number | null>(null);
-  const [editingStudent, setEditingStudent] = useState<UserProfileResponse | null>(null);
   const [form, setForm] = useState<StudentFormState>(emptyStudentForm);
 
   useEffect(() => {
@@ -131,19 +117,15 @@ export default function StudentsPage() {
         student.parentName ?? "",
         student.parentContact ?? "",
         student.batchName ?? "",
+        student.chessComProfile?.username ?? "",
+        student.chessComProfile?.name ?? "",
+        student.chessComProfile?.league ?? "",
       ].some((value) => value.toLowerCase().includes(query)),
     );
   }, [searchTerm, students]);
 
   function openCreateDialog() {
-    setEditingStudent(null);
     setForm(emptyStudentForm);
-    setDialogOpen(true);
-  }
-
-  function openEditDialog(student: UserProfileResponse) {
-    setEditingStudent(student);
-    setForm(mapStudentToForm(student));
     setDialogOpen(true);
   }
 
@@ -161,21 +143,18 @@ export default function StudentsPage() {
         address: form.address.trim(),
         parentName: form.parentName.trim(),
         parentContact: form.parentContact.trim(),
+        chessComUsername: form.chessComUsername.trim(),
       };
 
-      const savedStudent = editingStudent
-        ? isCoach
-          ? await updateCoachStudent(editingStudent.id, basePayload)
-          : await updateStudent(editingStudent.id, basePayload)
-        : isCoach
-          ? await createCoachStudent({
-              ...basePayload,
-              password: form.password,
-            } satisfies CreateStudentPayload)
-          : await createStudent({
-              ...basePayload,
-              password: form.password,
-            } satisfies CreateStudentPayload);
+      const savedStudent = isCoach
+        ? await createCoachStudent({
+            ...basePayload,
+            password: form.password,
+          } satisfies CreateStudentPayload)
+        : await createStudent({
+            ...basePayload,
+            password: form.password,
+          } satisfies CreateStudentPayload);
 
       setStudents((current) => {
         const filtered = current.filter((student) => student.id !== savedStudent.id);
@@ -185,33 +164,13 @@ export default function StudentsPage() {
       });
 
       setDialogOpen(false);
-      setEditingStudent(null);
       setForm(emptyStudentForm);
-      toast.success(editingStudent ? "Student updated successfully." : "Student created successfully.");
+      toast.success("Student created successfully.");
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unable to save student right now.";
       toast.error(message);
     } finally {
       setSubmitting(false);
-    }
-  }
-
-  async function handleDeleteStudent(student: UserProfileResponse) {
-    setDeletingStudentId(student.id);
-
-    try {
-      if (isCoach) {
-        await deleteCoachStudent(student.id);
-      } else {
-        await deleteStudent(student.id);
-      }
-      setStudents((current) => current.filter((item) => item.id !== student.id));
-      toast.success("Student deleted successfully.");
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Unable to delete student right now.";
-      toast.error(message);
-    } finally {
-      setDeletingStudentId(null);
     }
   }
 
@@ -229,7 +188,6 @@ export default function StudentsPage() {
             onOpenChange={(open) => {
               setDialogOpen(open);
               if (!open) {
-                setEditingStudent(null);
                 setForm(emptyStudentForm);
               }
             }}
@@ -242,19 +200,20 @@ export default function StudentsPage() {
             </DialogTrigger>
             <DialogContent className="max-w-2xl">
               <DialogHeader>
-                <DialogTitle>{editingStudent ? "Edit Student" : "Add New Student"}</DialogTitle>
+                <DialogTitle>Add New Student</DialogTitle>
                 <DialogDescription>
                   Batch assignment is handled from the batches page, so student profiles are created independently here.
                 </DialogDescription>
               </DialogHeader>
 
-              <form className="space-y-4" onSubmit={handleSaveStudent}>
+              <form className="space-y-4" onSubmit={handleSaveStudent} autoComplete="off">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <Label htmlFor="student-first-name">First Name</Label>
                     <Input
                       id="student-first-name"
                       className="mt-1.5"
+                      autoComplete="off"
                       value={form.firstName}
                       onChange={(event) => setForm((current) => ({ ...current, firstName: event.target.value }))}
                       required
@@ -266,6 +225,7 @@ export default function StudentsPage() {
                     <Input
                       id="student-last-name"
                       className="mt-1.5"
+                      autoComplete="off"
                       value={form.lastName}
                       onChange={(event) => setForm((current) => ({ ...current, lastName: event.target.value }))}
                       required
@@ -278,6 +238,9 @@ export default function StudentsPage() {
                       id="student-email"
                       type="email"
                       className="mt-1.5"
+                      name="create-student-email"
+                      autoComplete="off"
+                      inputMode="email"
                       value={form.email}
                       onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))}
                       required
@@ -290,12 +253,13 @@ export default function StudentsPage() {
                       id="student-password"
                       type="password"
                       className="mt-1.5"
+                      name="create-student-password"
+                      autoComplete="new-password"
                       value={form.password}
                       onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))}
                       minLength={6}
-                      required={!editingStudent}
-                      placeholder={editingStudent ? "Leave unchanged" : "Minimum 6 characters"}
-                      disabled={Boolean(editingStudent)}
+                      required
+                      placeholder="Minimum 6 characters"
                     />
                   </div>
 
@@ -306,6 +270,7 @@ export default function StudentsPage() {
                       type="number"
                       min={4}
                       className="mt-1.5"
+                      autoComplete="off"
                       value={form.age}
                       onChange={(event) => setForm((current) => ({ ...current, age: event.target.value }))}
                       required
@@ -316,10 +281,42 @@ export default function StudentsPage() {
                     <Label htmlFor="student-phone">Phone Number</Label>
                     <Input
                       id="student-phone"
+                      type="tel"
                       className="mt-1.5"
+                      inputMode="numeric"
+                      pattern="[0-9]{10}"
+                      maxLength={10}
+                      autoComplete="off"
                       value={form.phoneNumber}
-                      onChange={(event) => setForm((current) => ({ ...current, phoneNumber: event.target.value }))}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          phoneNumber: normalizePhoneNumberInput(event.target.value),
+                        }))
+                      }
+                      required
                     />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <Label htmlFor="student-chess-com">Chess.com Username</Label>
+                    <Input
+                      id="student-chess-com"
+                      className="mt-1.5"
+                      name="create-student-chesscom"
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      value={form.chessComUsername}
+                      onChange={(event) =>
+                        setForm((current) => ({ ...current, chessComUsername: event.target.value }))
+                      }
+                      placeholder="for example, hikaru"
+                      required
+                    />
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      The username is checked on Chess.com before the student is saved.
+                    </p>
                   </div>
 
                   <div className="sm:col-span-2">
@@ -327,8 +324,10 @@ export default function StudentsPage() {
                     <Input
                       id="student-address"
                       className="mt-1.5"
+                      autoComplete="off"
                       value={form.address}
                       onChange={(event) => setForm((current) => ({ ...current, address: event.target.value }))}
+                      required
                     />
                   </div>
 
@@ -337,8 +336,10 @@ export default function StudentsPage() {
                     <Input
                       id="student-parent-name"
                       className="mt-1.5"
+                      autoComplete="off"
                       value={form.parentName}
                       onChange={(event) => setForm((current) => ({ ...current, parentName: event.target.value }))}
+                      required
                     />
                   </div>
 
@@ -346,22 +347,27 @@ export default function StudentsPage() {
                     <Label htmlFor="student-parent-contact">Parent Contact</Label>
                     <Input
                       id="student-parent-contact"
+                      type="tel"
                       className="mt-1.5"
+                      inputMode="numeric"
+                      pattern="[0-9]{10}"
+                      maxLength={10}
+                      autoComplete="off"
                       value={form.parentContact}
-                      onChange={(event) => setForm((current) => ({ ...current, parentContact: event.target.value }))}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          parentContact: normalizePhoneNumberInput(event.target.value),
+                        }))
+                      }
+                      required
                     />
                   </div>
                 </div>
 
                 <div className="flex justify-end">
                   <Button type="submit" disabled={submitting}>
-                    {submitting
-                      ? editingStudent
-                        ? "Saving Changes..."
-                        : "Creating Student..."
-                      : editingStudent
-                        ? "Save Changes"
-                        : "Create Student"}
+                    {submitting ? "Creating Student..." : "Create Student"}
                   </Button>
                 </div>
               </form>
@@ -390,16 +396,20 @@ export default function StudentsPage() {
                     <TableHead>Name</TableHead>
                     <TableHead>Age</TableHead>
                     <TableHead>Batch</TableHead>
+                    <TableHead>Chess.com</TableHead>
                     <TableHead>Phone</TableHead>
                     <TableHead>Parent Contact</TableHead>
                     <TableHead>Address</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredStudents.map((student) => (
-                    <TableRow key={student.id}>
+                    <TableRow
+                      key={student.id}
+                      className="cursor-pointer"
+                      onClick={() => navigate(`/students/${student.id}`)}
+                    >
                       <TableCell className="font-medium">
                         <div>
                           <p>{`${student.firstName} ${student.lastName}`.trim()}</p>
@@ -408,6 +418,49 @@ export default function StudentsPage() {
                       </TableCell>
                       <TableCell>{student.age ?? "NA"}</TableCell>
                       <TableCell>{student.batchName ?? "Not assigned"}</TableCell>
+                      <TableCell>
+                        {student.chessComProfile ? (
+                          <div className="flex min-w-56 items-center gap-3">
+                            {student.chessComProfile.avatar ? (
+                              <img
+                                src={student.chessComProfile.avatar}
+                                alt=""
+                                className="h-9 w-9 rounded-md object-cover"
+                              />
+                            ) : null}
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <p className="font-medium">
+                                  {student.chessComProfile.title
+                                    ? `${student.chessComProfile.title} ${student.chessComProfile.username}`
+                                    : student.chessComProfile.username}
+                                </p>
+                                {student.chessComProfile.url ? (
+                                  <a
+                                    href={student.chessComProfile.url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-muted-foreground hover:text-primary"
+                                    aria-label={`Open ${student.chessComProfile.username} on Chess.com`}
+                                    onClick={(event) => event.stopPropagation()}
+                                  >
+                                    <ExternalLink className="h-3.5 w-3.5" />
+                                  </a>
+                                ) : null}
+                              </div>
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                {student.chessComProfile.league || "No league"} /{" "}
+                                {student.chessComProfile.followers ?? 0} followers
+                              </p>
+                              <p className="mt-0.5 text-xs text-muted-foreground">
+                                Last online {formatChessComDate(student.chessComProfile.lastOnlineAt)}
+                              </p>
+                            </div>
+                          </div>
+                        ) : (
+                          "NA"
+                        )}
+                      </TableCell>
                       <TableCell>{student.phoneNumber || "NA"}</TableCell>
                       <TableCell>
                         <div>
@@ -420,37 +473,6 @@ export default function StudentsPage() {
                         <Badge variant="secondary" className="border-0 bg-success/10 text-success">
                           {student.status || "ACTIVE"}
                         </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <Button variant="outline" size="sm" onClick={() => openEditDialog(student)}>
-                            <Pencil className="mr-2 h-4 w-4" />
-                            Edit
-                          </Button>
-
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button variant="outline" size="sm" className="text-destructive hover:text-destructive">
-                                <Trash2 className="mr-2 h-4 w-4" />
-                                Delete
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Delete student?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  This will permanently remove the student if there are no payment records linked to them.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => handleDeleteStudent(student)}>
-                                  {deletingStudentId === student.id ? "Deleting..." : "Delete Student"}
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        </div>
                       </TableCell>
                     </TableRow>
                   ))}

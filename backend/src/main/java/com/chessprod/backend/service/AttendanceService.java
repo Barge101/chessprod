@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.chessprod.backend.dto.AttendanceResponse;
 import com.chessprod.backend.dto.AttendanceStudentResponse;
 import com.chessprod.backend.dto.AttendanceStudentStatusRequest;
+import com.chessprod.backend.dto.ChessComProfile;
 import com.chessprod.backend.dto.SaveAttendanceRequest;
 import com.chessprod.backend.entity.AttendanceRecord;
 import com.chessprod.backend.entity.Batch;
@@ -59,6 +60,7 @@ public class AttendanceService {
                                 .firstName(student.getFirstName())
                                 .lastName(student.getLastName())
                                 .email(student.getEmail())
+                                .chessComProfile(buildChessComProfile(student))
                                 .present(recordByStudentId.get(student.getId()) != null
                                         && recordByStudentId.get(student.getId()).isPresent())
                                 .build())
@@ -132,6 +134,29 @@ public class AttendanceService {
             throw new IllegalArgumentException("Selected user is not a coach");
         }
         return coach;
+    }
+
+    private ChessComProfile buildChessComProfile(User user) {
+        if (user.getChessComUsername() == null) {
+            return null;
+        }
+
+        return new ChessComProfile(
+                null,
+                user.getChessComUsername(),
+                user.getChessComUrl(),
+                user.getChessComAvatar(),
+                user.getChessComTitle(),
+                user.getChessComName(),
+                user.getChessComLocation(),
+                user.getChessComCountry(),
+                user.getChessComFollowers(),
+                user.getChessComJoinedAt(),
+                user.getChessComLastOnlineAt(),
+                user.getChessComStatus(),
+                user.getChessComLeague(),
+                user.getChessComStreamer(),
+                user.getChessComVerified());
     }
 
     private Batch getBatchForCoach(User coach, Long batchId) {

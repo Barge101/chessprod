@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record CreateStudentRequest(
@@ -27,15 +28,23 @@ public record CreateStudentRequest(
         @Min(value = 4, message = "Age must be at least 4")
         Integer age,
 
-        @Size(max = 20, message = "Phone number can be at most 20 characters")
+        @NotBlank(message = "Phone number is required")
+        @Pattern(regexp = "^\\d{10}$", message = "Phone number must be exactly 10 digits")
         String phoneNumber,
 
+        @NotBlank(message = "Address is required")
         @Size(max = 255, message = "Address can be at most 255 characters")
         String address,
 
+        @NotBlank(message = "Parent name is required")
         @Size(max = 100, message = "Parent name can be at most 100 characters")
         String parentName,
 
-        @Size(max = 20, message = "Parent contact can be at most 20 characters")
-        String parentContact) {
+        @NotBlank(message = "Parent contact is required")
+        @Pattern(regexp = "^\\d{10}$", message = "Parent contact must be exactly 10 digits")
+        String parentContact,
+
+        @NotBlank(message = "Chess.com username is required")
+        @Size(max = 50, message = "Chess.com username can be at most 50 characters")
+        String chessComUsername) {
 }

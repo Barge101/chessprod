@@ -73,6 +73,48 @@ public class User {
     @Column(length = 20)
     private String parentContact;
 
+    @Column(unique = true, length = 50)
+    private String chessComUsername;
+
+    @Column(length = 255)
+    private String chessComUrl;
+
+    @Column(length = 255)
+    private String chessComAvatar;
+
+    @Column(length = 20)
+    private String chessComTitle;
+
+    @Column(length = 100)
+    private String chessComName;
+
+    @Column(length = 100)
+    private String chessComLocation;
+
+    @Column(length = 255)
+    private String chessComCountry;
+
+    @Column
+    private Integer chessComFollowers;
+
+    @Column
+    private Long chessComJoinedAt;
+
+    @Column
+    private Long chessComLastOnlineAt;
+
+    @Column(length = 50)
+    private String chessComStatus;
+
+    @Column(length = 50)
+    private String chessComLeague;
+
+    @Column
+    private Boolean chessComStreamer;
+
+    @Column
+    private Boolean chessComVerified;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "batch_id")
     private Batch batch;

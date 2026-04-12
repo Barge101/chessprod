@@ -14,11 +14,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.chessprod.backend.dto.ChangePasswordRequest;
+import com.chessprod.backend.dto.AuthResponse;
 import com.chessprod.backend.dto.BatchResponse;
+import com.chessprod.backend.dto.ChessComStatsResponse;
 import com.chessprod.backend.dto.CreateBatchRequest;
 import com.chessprod.backend.dto.CreateCoachRequest;
 import com.chessprod.backend.dto.CreateStudentRequest;
 import com.chessprod.backend.dto.UpdateBatchRequest;
+import com.chessprod.backend.dto.UpdateCoachRequest;
 import com.chessprod.backend.dto.UpdateProfileRequest;
 import com.chessprod.backend.dto.UpdateStudentRequest;
 import com.chessprod.backend.dto.UserProfileResponse;
@@ -57,6 +60,24 @@ public class UserController {
         return authService.createCoachByAdmin(request);
     }
 
+    @GetMapping("/admin/coaches/{coachId}")
+    public UserProfileResponse getCoachByAdmin(@PathVariable Long coachId) {
+        return authService.getCoachByAdmin(coachId);
+    }
+
+    @PatchMapping("/admin/coaches/{coachId}")
+    public UserProfileResponse updateCoachByAdmin(
+            @PathVariable Long coachId,
+            @Valid @RequestBody UpdateCoachRequest request) {
+        return authService.updateCoachByAdmin(coachId, request);
+    }
+
+    @DeleteMapping("/admin/coaches/{coachId}")
+    public String deleteCoachByAdmin(@PathVariable Long coachId) {
+        authService.deleteCoachByAdmin(coachId);
+        return "Coach deleted successfully";
+    }
+
     @PostMapping("/admin/batches")
     public BatchResponse createBatchByAdmin(@Valid @RequestBody CreateBatchRequest request) {
         return authService.createBatchByAdmin(request);
@@ -80,10 +101,36 @@ public class UserController {
         return authService.getAllStudents();
     }
 
+    @GetMapping("/admin/students/{studentId}")
+    public UserProfileResponse getStudentByAdmin(@PathVariable Long studentId) {
+        return authService.getStudentByAdmin(studentId);
+    }
+
+    @GetMapping("/admin/students/{studentId}/chess-com/stats")
+    public ChessComStatsResponse getStudentChessComStatsByAdmin(@PathVariable Long studentId) {
+        return authService.getStudentChessComStatsByAdmin(studentId);
+    }
+
     @GetMapping("/coach/students")
     public List<UserProfileResponse> getManageableStudentsForCoach(Authentication authentication) {
         User principal = (User) authentication.getPrincipal();
         return authService.getManageableStudentsForCoach(principal.getUsername());
+    }
+
+    @GetMapping("/coach/students/{studentId}")
+    public UserProfileResponse getStudentByCoach(
+            Authentication authentication,
+            @PathVariable Long studentId) {
+        User principal = (User) authentication.getPrincipal();
+        return authService.getStudentByCoach(principal.getUsername(), studentId);
+    }
+
+    @GetMapping("/coach/students/{studentId}/chess-com/stats")
+    public ChessComStatsResponse getStudentChessComStatsByCoach(
+            Authentication authentication,
+            @PathVariable Long studentId) {
+        User principal = (User) authentication.getPrincipal();
+        return authService.getStudentChessComStatsByCoach(principal.getUsername(), studentId);
     }
 
     @PostMapping("/coach/students")
@@ -161,7 +208,7 @@ public class UserController {
     }
 
     @PatchMapping("/users/me/profile")
-    public UserProfileResponse updateProfile(
+    public AuthResponse updateProfile(
             Authentication authentication,
             @Valid @RequestBody UpdateProfileRequest request) {
         User principal = (User) authentication.getPrincipal();

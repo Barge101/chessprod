@@ -7,6 +7,7 @@ import { ProtectedRoute, PublicOnlyRoute } from "./components/AuthRoute";
 import DashboardPage from "./pages/DashboardPage";
 import BatchesPage from "./pages/BatchesPage";
 import StudentsPage from "./pages/StudentsPage";
+import StudentDetailPage from "./pages/StudentDetailPage";
 import CoachesPage from "./pages/CoachesPage";
 import AttendancePage from "./pages/AttendancePage";
 import PaymentsPage from "./pages/PaymentsPage";
@@ -77,6 +78,14 @@ const App = () => (
             element={
               <ProtectedRoute allowedRoles={["ADMIN", "COACH"]}>
                 <StudentsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/students/:studentId"
+            element={
+              <ProtectedRoute allowedRoles={["ADMIN", "COACH"]}>
+                <StudentDetailPage />
               </ProtectedRoute>
             }
           />

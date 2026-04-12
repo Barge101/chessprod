@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/sonner";
 import { signup } from "@/lib/auth";
+import { normalizePhoneNumberInput } from "@/lib/phone";
 
 export default function RegisterPage() {
   const navigate = useNavigate();
@@ -170,10 +171,19 @@ export default function RegisterPage() {
                       <Input
                         id="phoneNumber"
                         type="tel"
-                        placeholder="+91 98765 43210"
+                        placeholder="9876543210"
                         className="h-11 pl-9"
+                        inputMode="numeric"
+                        pattern="[0-9]{10}"
+                        maxLength={10}
                         value={form.phoneNumber}
-                        onChange={(event) => setForm((current) => ({ ...current, phoneNumber: event.target.value }))}
+                        onChange={(event) =>
+                          setForm((current) => ({
+                            ...current,
+                            phoneNumber: normalizePhoneNumberInput(event.target.value),
+                          }))
+                        }
+                        required
                       />
                     </div>
                   </div>

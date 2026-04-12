@@ -13,12 +13,15 @@ import com.chessprod.backend.dto.AuthResponse;
 import com.chessprod.backend.dto.BatchResponse;
 import com.chessprod.backend.dto.BatchStudentResponse;
 import com.chessprod.backend.dto.ChangePasswordRequest;
+import com.chessprod.backend.dto.ChessComProfile;
+import com.chessprod.backend.dto.ChessComStatsResponse;
 import com.chessprod.backend.dto.CreateBatchRequest;
 import com.chessprod.backend.dto.CreateCoachRequest;
 import com.chessprod.backend.dto.CreateStudentRequest;
 import com.chessprod.backend.dto.LoginRequest;
 import com.chessprod.backend.dto.SignupRequest;
 import com.chessprod.backend.dto.UpdateBatchRequest;
+import com.chessprod.backend.dto.UpdateCoachRequest;
 import com.chessprod.backend.dto.UpdateProfileRequest;
 import com.chessprod.backend.dto.UpdateStudentRequest;
 import com.chessprod.backend.dto.UserProfileResponse;
@@ -44,6 +47,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final CustomUserDetailsService userDetailsService;
     private final JwtService jwtService;
+    private final ChessComService chessComService;
 
     public UserProfileResponse createStudentByAdmin(CreateStudentRequest request) {
         return createManagedUser(
@@ -57,6 +61,7 @@ public class AuthService {
                 request.address(),
                 request.parentName(),
                 request.parentContact(),
+                request.chessComUsername(),
                 null);
     }
 
@@ -69,9 +74,10 @@ public class AuthService {
                 Role.COACH,
                 request.phoneNumber(),
                 null,
+                request.address(),
                 null,
                 null,
-                null,
+                request.chessComUsername(),
                 null);
     }
 
@@ -92,6 +98,7 @@ public class AuthService {
                 request.address(),
                 request.parentName(),
                 request.parentContact(),
+                request.chessComUsername(),
                 null);
     }
 
@@ -102,6 +109,7 @@ public class AuthService {
         if (!student.getEmail().equals(normalizedEmail) && userRepository.existsByEmail(normalizedEmail)) {
             throw new IllegalArgumentException("User already exists with this email");
         }
+        ChessComProfile chessComProfile = resolveChessComProfileForStudent(student, request.chessComUsername());
 
         student.setFirstName(request.firstName().trim());
         student.setLastName(request.lastName().trim());
@@ -111,8 +119,64 @@ public class AuthService {
         student.setAddress(normalizeOptional(request.address()));
         student.setParentName(normalizeOptional(request.parentName()));
         student.setParentContact(normalizeOptional(request.parentContact()));
+        applyChessComProfile(student, chessComProfile);
 
         return buildUserProfile(userRepository.save(student));
+    }
+
+    public UserProfileResponse updateCoachByAdmin(Long coachId, UpdateCoachRequest request) {
+        User coach = getCoachById(coachId);
+        String normalizedEmail = request.email().trim().toLowerCase();
+
+        if (!coach.getEmail().equals(normalizedEmail) && userRepository.existsByEmail(normalizedEmail)) {
+            throw new IllegalArgumentException("User already exists with this email");
+        }
+
+        ChessComProfile chessComProfile = resolveChessComProfile(coach, request.chessComUsername(), Role.COACH);
+
+        coach.setFirstName(request.firstName().trim());
+        coach.setLastName(request.lastName().trim());
+        coach.setEmail(normalizedEmail);
+        coach.setPhoneNumber(normalizeOptional(request.phoneNumber()));
+        coach.setAddress(normalizeOptional(request.address()));
+        applyChessComProfile(coach, chessComProfile);
+
+        return buildUserProfile(userRepository.save(coach));
+    }
+
+    @Transactional(readOnly = true)
+    public UserProfileResponse getStudentByAdmin(Long studentId) {
+        return buildUserProfile(getStudentById(studentId));
+    }
+
+    @Transactional(readOnly = true)
+    public UserProfileResponse getStudentByCoach(String coachEmail, Long studentId) {
+        User coach = getUserByEmail(coachEmail);
+        if (coach.getRole() != Role.COACH) {
+            throw new IllegalArgumentException("Selected user is not a coach");
+        }
+
+        User student = getStudentById(studentId);
+        ensureCoachCanManageStudent(coach, student);
+        return buildUserProfile(student);
+    }
+
+    @Transactional(readOnly = true)
+    public ChessComStatsResponse getStudentChessComStatsByAdmin(Long studentId) {
+        User student = getStudentById(studentId);
+        return getStudentChessComStats(student);
+    }
+
+    @Transactional(readOnly = true)
+    public ChessComStatsResponse getStudentChessComStatsByCoach(String coachEmail, Long studentId) {
+        User coach = getUserByEmail(coachEmail);
+        if (coach.getRole() != Role.COACH) {
+            throw new IllegalArgumentException("Selected user is not a coach");
+        }
+
+        User student = getStudentById(studentId);
+        ensureCoachCanManageStudent(coach, student);
+        return getStudentChessComStats(student);
     }
 
     public UserProfileResponse updateStudentByCoach(String coachEmail, Long studentId, UpdateStudentRequest request) {
@@ -128,6 +192,7 @@ public class AuthService {
         if (!student.getEmail().equals(normalizedEmail) && userRepository.existsByEmail(normalizedEmail)) {
             throw new IllegalArgumentException("User already exists with this email");
         }
+        ChessComProfile chessComProfile = resolveChessComProfileForStudent(student, request.chessComUsername());
 
         student.setFirstName(request.firstName().trim());
         student.setLastName(request.lastName().trim());
@@ -137,6 +202,7 @@ public class AuthService {
         student.setAddress(normalizeOptional(request.address()));
         student.setParentName(normalizeOptional(request.parentName()));
         student.setParentContact(normalizeOptional(request.parentContact()));
+        applyChessComProfile(student, chessComProfile);
 
         return buildUserProfile(userRepository.save(student));
     }
@@ -148,6 +214,15 @@ public class AuthService {
         }
 
         userRepository.delete(student);
+    }
+
+    public void deleteCoachByAdmin(Long coachId) {
+        User coach = getCoachById(coachId);
+        if (!batchRepository.findAllByCoachIdOrderByNameAsc(coachId).isEmpty()) {
+            throw new IllegalStateException("This coach still has batches assigned and cannot be deleted");
+        }
+
+        userRepository.delete(coach);
     }
 
     public void deleteStudentByCoach(String coachEmail, Long studentId) {
@@ -245,6 +320,11 @@ public class AuthService {
     }
 
     @Transactional(readOnly = true)
+    public UserProfileResponse getCoachByAdmin(Long coachId) {
+        return buildUserProfile(getCoachById(coachId));
+    }
+
+    @Transactional(readOnly = true)
     public List<BatchResponse> getAllBatches() {
         return batchRepository.findAllByOrderByNameAsc().stream()
                 .map(this::buildBatchResponse)
@@ -319,7 +399,7 @@ public class AuthService {
         return buildUserProfile(getUserByEmail(email));
     }
 
-    public UserProfileResponse updateProfile(String currentEmail, UpdateProfileRequest request) {
+    public AuthResponse updateProfile(String currentEmail, UpdateProfileRequest request) {
         User user = getUserByEmail(currentEmail);
         String normalizedEmail = request.email().trim().toLowerCase();
 
@@ -332,7 +412,7 @@ public class AuthService {
         user.setEmail(normalizedEmail);
         user.setPhoneNumber(request.phoneNumber());
 
-        return buildUserProfile(userRepository.save(user));
+        return buildResponse(userRepository.save(user), "Profile updated successfully");
     }
 
     public void changePassword(String currentEmail, ChangePasswordRequest request) {
@@ -393,6 +473,7 @@ public class AuthService {
                 .lastName(user.getLastName())
                 .email(user.getEmail())
                 .role(user.getRole())
+                .phoneNumber(user.getPhoneNumber())
                 .token(jwtService.generateToken(userDetails))
                 .message(message)
                 .build();
@@ -424,13 +505,16 @@ public class AuthService {
             String address,
             String parentName,
             String parentContact,
+            String chessComUsername,
             Batch batch) {
         String normalizedEmail = email.trim().toLowerCase();
         if (userRepository.existsByEmail(normalizedEmail)) {
             throw new IllegalArgumentException("User already exists with this email");
         }
 
-        User savedUser = userRepository.save(buildUser(
+        ChessComProfile chessComProfile = resolveChessComProfile(null, chessComUsername, role);
+
+        User user = buildUser(
                 firstName,
                 lastName,
                 normalizedEmail,
@@ -441,7 +525,10 @@ public class AuthService {
                 address,
                 parentName,
                 parentContact,
-                batch));
+                batch);
+        applyChessComProfile(user, chessComProfile);
+
+        User savedUser = userRepository.save(user);
 
         return buildUserProfile(savedUser);
     }
@@ -460,9 +547,111 @@ public class AuthService {
                 .address(user.getAddress())
                 .parentName(user.getParentName())
                 .parentContact(user.getParentContact())
+                .chessComProfile(buildChessComProfile(user))
                 .batchId(user.getBatch() != null ? user.getBatch().getId() : null)
                 .batchName(user.getBatch() != null ? user.getBatch().getName() : null)
+                .coachId(user.getBatch() != null && user.getBatch().getCoach() != null ? user.getBatch().getCoach().getId() : null)
+                .coachName(user.getBatch() != null && user.getBatch().getCoach() != null
+                        ? (user.getBatch().getCoach().getFirstName() + " " + user.getBatch().getCoach().getLastName()).trim()
+                        : null)
                 .build();
+    }
+
+    private ChessComProfile resolveChessComProfileForStudent(User currentStudent, String username) {
+        return resolveChessComProfile(currentStudent, username, Role.STUDENT);
+    }
+
+    private ChessComProfile resolveChessComProfile(User currentUser, String username, Role role) {
+        if (role == Role.ADMIN) {
+            return null;
+        }
+
+        String normalizedRequestedUsername = normalizeOptional(username);
+        if (normalizedRequestedUsername == null) {
+            if (currentUser != null) {
+                clearChessComProfile(currentUser);
+            }
+            return null;
+        }
+
+        ChessComProfile profile = chessComService.fetchProfile(normalizedRequestedUsername);
+        String normalizedUsername = profile.username().trim().toLowerCase();
+
+        if ((currentUser == null || !normalizedUsername.equals(currentUser.getChessComUsername()))
+                && userRepository.existsByChessComUsername(normalizedUsername)) {
+            throw new IllegalArgumentException("This Chess.com username is already assigned to another user.");
+        }
+
+        return profile;
+    }
+
+    private ChessComStatsResponse getStudentChessComStats(User student) {
+        if (student.getChessComUsername() == null || student.getChessComUsername().isBlank()) {
+            throw new IllegalArgumentException("This student does not have a Chess.com username.");
+        }
+
+        return chessComService.fetchStats(student.getChessComUsername());
+    }
+
+    private void applyChessComProfile(User user, ChessComProfile profile) {
+        if (profile == null) {
+            return;
+        }
+
+        user.setChessComUsername(profile.username().trim().toLowerCase());
+        user.setChessComUrl(normalizeOptional(profile.url()));
+        user.setChessComAvatar(normalizeOptional(profile.avatar()));
+        user.setChessComTitle(normalizeOptional(profile.title()));
+        user.setChessComName(normalizeOptional(profile.name()));
+        user.setChessComLocation(normalizeOptional(profile.location()));
+        user.setChessComCountry(normalizeOptional(profile.country()));
+        user.setChessComFollowers(profile.followers());
+        user.setChessComJoinedAt(profile.joinedAt());
+        user.setChessComLastOnlineAt(profile.lastOnlineAt());
+        user.setChessComStatus(normalizeOptional(profile.status()));
+        user.setChessComLeague(normalizeOptional(profile.league()));
+        user.setChessComStreamer(profile.streamer());
+        user.setChessComVerified(profile.verified());
+    }
+
+    private void clearChessComProfile(User user) {
+        user.setChessComUsername(null);
+        user.setChessComUrl(null);
+        user.setChessComAvatar(null);
+        user.setChessComTitle(null);
+        user.setChessComName(null);
+        user.setChessComLocation(null);
+        user.setChessComCountry(null);
+        user.setChessComFollowers(null);
+        user.setChessComJoinedAt(null);
+        user.setChessComLastOnlineAt(null);
+        user.setChessComStatus(null);
+        user.setChessComLeague(null);
+        user.setChessComStreamer(null);
+        user.setChessComVerified(null);
+    }
+
+    private ChessComProfile buildChessComProfile(User user) {
+        if (user.getChessComUsername() == null) {
+            return null;
+        }
+
+        return new ChessComProfile(
+                null,
+                user.getChessComUsername(),
+                user.getChessComUrl(),
+                user.getChessComAvatar(),
+                user.getChessComTitle(),
+                user.getChessComName(),
+                user.getChessComLocation(),
+                user.getChessComCountry(),
+                user.getChessComFollowers(),
+                user.getChessComJoinedAt(),
+                user.getChessComLastOnlineAt(),
+                user.getChessComStatus(),
+                user.getChessComLeague(),
+                user.getChessComStreamer(),
+                user.getChessComVerified());
     }
 
     private BatchResponse buildBatchResponse(Batch batch) {
@@ -472,6 +661,7 @@ public class AuthService {
                         .firstName(student.getFirstName())
                         .lastName(student.getLastName())
                         .email(student.getEmail())
+                        .chessComProfile(buildChessComProfile(student))
                         .build())
                 .toList();
 
@@ -692,6 +882,14 @@ public class AuthService {
         User user = getUserById(studentId);
         if (user.getRole() != Role.STUDENT) {
             throw new IllegalArgumentException("Selected user is not a student");
+        }
+        return user;
+    }
+
+    private User getCoachById(Long coachId) {
+        User user = getUserById(coachId);
+        if (user.getRole() != Role.COACH) {
+            throw new IllegalArgumentException("Selected user is not a coach");
         }
         return user;
     }
