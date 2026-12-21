@@ -287,7 +287,41 @@ export interface SaveAttendancePayload {
     present: boolean;
   }>;
 }
+export interface StudentAttendanceSummary {
+  totalClasses: number;
+  presentCount: number;
+  absentCount: number;
+  percentage: number;
+}
 
+export interface StudentAttendanceHistory {
+  id: number;
+  attendanceDate: string;
+  present: boolean;
+  batchName: string;
+  markedByName: string;
+}
+
+export interface StudentAttendanceOverview {
+  summary: StudentAttendanceSummary;
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  last: boolean;
+  history: StudentAttendanceHistory[];
+}
+
+export async function fetchMyAttendance(page = 0, size = 10) {
+  const params = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+  });
+
+  return authenticatedRequest<StudentAttendanceOverview>(
+    `/api/student/attendance?${params.toString()}`,
+  );
+}
 const TOKEN_STORAGE_KEY = "chess-admin-auth-token";
 const USER_STORAGE_KEY = "chess-admin-auth-user";
 const API_BASE_URL =

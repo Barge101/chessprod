@@ -15,6 +15,9 @@ import com.chessprod.backend.dto.AttendanceStudentResponse;
 import com.chessprod.backend.dto.AttendanceStudentStatusRequest;
 import com.chessprod.backend.dto.ChessComProfile;
 import com.chessprod.backend.dto.SaveAttendanceRequest;
+import com.chessprod.backend.dto.StudentAttendanceHistoryResponse;
+import com.chessprod.backend.dto.StudentAttendanceOverviewResponse;
+import com.chessprod.backend.dto.StudentAttendanceSummaryResponse;
 import com.chessprod.backend.entity.AttendanceRecord;
 import com.chessprod.backend.entity.Batch;
 import com.chessprod.backend.entity.Role;
@@ -22,7 +25,9 @@ import com.chessprod.backend.entity.User;
 import com.chessprod.backend.repository.AttendanceRecordRepository;
 import com.chessprod.backend.repository.BatchRepository;
 import com.chessprod.backend.repository.UserRepository;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -40,7 +45,8 @@ public class AttendanceService {
         LocalDate attendanceDate = parseAndValidateDate(attendanceDateValue);
 
         List<User> students = userRepository.findAllByBatchIdOrderByFirstNameAscLastNameAsc(batch.getId());
-        List<AttendanceRecord> savedRecords = attendanceRecordRepository.findAllByBatchIdAndAttendanceDate(batch.getId(),
+        List<AttendanceRecord> savedRecords = attendanceRecordRepository.findAllByBatchIdAndAttendanceDate(
+                batch.getId(),
                 attendanceDate);
         Map<Long, AttendanceRecord> recordByStudentId = savedRecords.stream()
                 .collect(Collectors.toMap(record -> record.getStudent().getId(), Function.identity()));
@@ -98,7 +104,8 @@ public class AttendanceService {
             throw new IllegalArgumentException("Attendance must include every student in the selected batch");
         }
 
-        List<AttendanceRecord> existingRecords = attendanceRecordRepository.findAllByBatchIdAndAttendanceDate(batch.getId(),
+        List<AttendanceRecord> existingRecords = attendanceRecordRepository.findAllByBatchIdAndAttendanceDate(
+                batch.getId(),
                 attendanceDate);
         if (!existingRecords.isEmpty() && attendanceDate.isBefore(LocalDate.now())) {
             throw new IllegalStateException("Past attendance that is already marked cannot be edited");
@@ -125,6 +132,67 @@ public class AttendanceService {
         }
 
         return getAttendanceForCoach(coachEmail, batch.getId(), attendanceDate.toString());
+    }
+
+    @Transactional(readOnly = true)
+    public StudentAttendanceOverviewResponse getAttendanceForStudent(
+            String email,
+            int page,
+            int size) {
+
+        User student = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        if (student.getRole() != Role.STUDENT) {
+            throw new IllegalArgumentException("The current user is not a student");
+        }
+
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 1), 50);
+
+        Page<AttendanceRecord> records = attendanceRecordRepository.findAllByStudentIdOrderByAttendanceDateDesc(
+                student.getId(),
+                PageRequest.of(
+                        safePage,
+                        safeSize,
+                        Sort.by("attendanceDate").descending()));
+
+        long total = attendanceRecordRepository.countByStudentId(student.getId());
+        long present = attendanceRecordRepository
+                .countByStudentIdAndPresent(student.getId(), true);
+        long absent = total - present;
+        double percentage = total == 0
+                ? 0
+                : Math.round((present * 10000.0 / total)) / 100.0;
+
+        StudentAttendanceSummaryResponse summary = StudentAttendanceSummaryResponse.builder()
+                .totalClasses(total)
+                .presentCount(present)
+                .absentCount(absent)
+                .percentage(percentage)
+                .build();
+
+        List<StudentAttendanceHistoryResponse> history = records.stream()
+                .map(record -> StudentAttendanceHistoryResponse.builder()
+                        .id(record.getId())
+                        .attendanceDate(record.getAttendanceDate())
+                        .present(record.isPresent())
+                        .batchName(record.getBatch().getName())
+                        .markedByName(record.getMarkedBy().getFirstName()
+                                + " "
+                                + record.getMarkedBy().getLastName())
+                        .build())
+                .toList();
+
+        return StudentAttendanceOverviewResponse.builder()
+                .summary(summary)
+                .page(records.getNumber())
+                .size(records.getSize())
+                .totalElements(records.getTotalElements())
+                .totalPages(records.getTotalPages())
+                .last(records.isLast())
+                .history(history)
+                .build();
     }
 
     private User getCoachByEmail(String coachEmail) {
