@@ -65,7 +65,7 @@ export default function SettingsPage() {
             <CardTitle className="text-base font-medium">Academy Info</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div><Label>Academy Name</Label><Input defaultValue="ChessMaster Academy" className="mt-1.5" /></div>
+            <div><Label>Academy Name</Label><Input defaultValue="Gambit Chess Academy" className="mt-1.5" /></div>
             <div><Label>Contact Email</Label><Input defaultValue="admin@chessmaster.in" className="mt-1.5" /></div>
             <div><Label>Phone</Label><Input defaultValue="+91 98765 43210" className="mt-1.5" /></div>
             <Button><Save className="h-4 w-4 mr-2" /> Save Changes</Button>

@@ -1,6 +1,6 @@
 import { FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Crown, Mail, Phone, ShieldCheck, UserRound } from "lucide-react";
+import { Mail, Phone, ShieldCheck, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -49,12 +49,14 @@ export default function RegisterPage() {
       <div className="mx-auto grid min-h-[calc(100vh-5rem)] max-w-6xl overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-[0_30px_80px_rgba(15,23,42,0.12)] lg:grid-cols-[0.95fr_1.05fr]">
         <section className="flex flex-col justify-between bg-slate-950 px-8 py-10 text-white sm:px-10">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10">
-              <Crown className="h-5 w-5 text-amber-300" />
-            </div>
+            <img
+              src="/gambit-chess-icon.png"
+              alt="Gambit Chess Academy logo"
+              className="h-11 w-11 rounded-2xl object-contain"
+            />
             <div>
-              <p className="text-lg font-semibold tracking-tight">Student Registration</p>
-              <p className="text-sm text-slate-300">Create your account and continue straight into the app.</p>
+              <p className="text-lg font-semibold tracking-tight">Gambit Chess Academy</p>
+              <p className="text-sm text-slate-300">Student Registration</p>
             </div>
           </div>
 

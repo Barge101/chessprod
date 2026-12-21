@@ -1,6 +1,6 @@
 import { FormEvent, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Crown, KeyRound, Mail } from "lucide-react";
+import { KeyRound, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -46,11 +46,13 @@ export default function LoginPage() {
       <div className="relative grid min-h-screen lg:grid-cols-[1.15fr_0.85fr]">
         <section className="hidden px-8 py-12 lg:flex lg:flex-col lg:justify-between xl:px-14">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 backdrop-blur">
-              <Crown className="h-5 w-5 text-amber-300" />
-            </div>
+            <img
+              src="/gambit-chess-icon.png"
+              alt="Gambit Chess Academy logo"
+              className="h-11 w-11 rounded-2xl object-contain"
+            />
             <div>
-              <p className="text-lg font-semibold tracking-tight">Gambit Chess Hub</p>
+              <p className="text-lg font-semibold tracking-tight">Gambit Chess Academy</p>
               <p className="text-sm text-slate-300">Operations, students, coaches, and payments in one place.</p>
             </div>
           </div>
@@ -87,9 +89,11 @@ export default function LoginPage() {
         <section className="flex items-center justify-center px-5 py-10 sm:px-8">
           <Card className="w-full max-w-md border-white/10 bg-white/95 text-slate-950 shadow-2xl shadow-slate-950/30">
             <CardHeader className="space-y-2 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-950 text-white">
-                <Crown className="h-5 w-5" />
-              </div>
+              <img
+                src="/gambit-chess-icon.png"
+                alt="Gambit Chess Academy logo"
+                className="mx-auto h-12 w-12 rounded-2xl object-contain"
+              />
               <CardTitle className="text-2xl">Login</CardTitle>
               <CardDescription>
                 Use your academy account to enter the dashboard.

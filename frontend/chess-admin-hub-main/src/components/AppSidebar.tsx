@@ -8,7 +8,6 @@ import {
   MessageSquare,
   BarChart3,
   Settings,
-  Crown,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { getStoredUser } from "@/lib/auth";
@@ -55,13 +54,15 @@ export function AppSidebar() {
     <Sidebar collapsible="icon">
       <SidebarContent>
         <div className="flex items-center gap-3 px-4 py-5 border-b border-sidebar-border">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary">
-            <Crown className="h-5 w-5 text-primary-foreground" />
-          </div>
+          <img
+            src="/gambit-chess-icon.png"
+            alt="Gambit Chess Academy logo"
+            className="h-9 w-9 rounded-lg object-contain"
+          />
           {!collapsed && (
             <div>
-              <h2 className="text-sm font-semibold text-sidebar-accent-foreground">ChessMaster</h2>
-              <p className="text-xs text-sidebar-muted">{loginLabel}</p>
+              <h2 className="text-sm font-semibold text-sidebar-accent-foreground">Gambit Chess Academy</h2>
+              <p className="text-xs text-sidebar-muted">Coaching Admin</p>
             </div>
           )}
         </div>

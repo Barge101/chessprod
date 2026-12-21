@@ -21,7 +21,8 @@ import {
   Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { toast } from "@/components/ui/sonner";
+
+const ADMIN_WHATSAPP_NUMBER = "917709901518";
 
 const features = [
   {
@@ -84,24 +85,24 @@ const navItems = [
 
 export default function Index() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [booking, setBooking] = useState({
+  const [enquiry, setEnquiry] = useState({
     studentName: "",
     whatsappNumber: "",
+    message: "",
   });
-  const [submitting, setSubmitting] = useState(false);
 
-  function handleBookingSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleEnquirySubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSubmitting(true);
 
-    window.setTimeout(() => {
-      toast.success("Demo slot booked. We will contact you shortly.");
-      setBooking({
-        studentName: "",
-        whatsappNumber: "",
-      });
-      setSubmitting(false);
-    }, 1200);
+    const text = [
+      "Chess Academy Enquiry",
+      `Student name: ${enquiry.studentName}`,
+      `WhatsApp number: ${enquiry.whatsappNumber}`,
+      `Enquiry: ${enquiry.message}`,
+    ].join("\n");
+    const whatsappUrl = `https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+
+    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
   }
 
   return (
@@ -109,11 +110,13 @@ export default function Index() {
       <header className="fixed inset-x-0 top-0 z-50 border-b border-amber-400/10 bg-black/75 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
           <Link to="/" className="flex items-center gap-3">
-            <div className="rounded-xl bg-amber-400 p-2 text-black shadow-lg shadow-amber-400/20">
-              <Crown className="h-5 w-5" />
-            </div>
+            <img
+              src="/gambit-chess-icon.png"
+              alt="Gambit Chess Academy logo"
+              className="h-10 w-10 rounded-xl object-contain"
+            />
             <span className="font-['Playfair_Display'] text-xl font-bold tracking-tight md:text-2xl">
-              Gambit <span className="text-amber-400">Chess</span>
+              Gambit Chess <span className="text-amber-400">Academy</span>
             </span>
           </Link>
 
@@ -143,7 +146,7 @@ export default function Index() {
             >
               <a href="#contact">
                 <Calendar className="h-4 w-4" />
-                Book Demo
+                Send an Enquiry
               </a>
             </Button>
           </div>
@@ -185,7 +188,7 @@ export default function Index() {
                 className="w-full max-w-xs rounded-2xl bg-amber-400 py-6 text-sm font-black uppercase tracking-[0.22em] text-black hover:bg-white"
               >
                 <a href="#contact" onClick={() => setMobileMenuOpen(false)}>
-                  Book Demo Session
+                  Send an Enquiry
                 </a>
               </Button>
             </div>
@@ -232,7 +235,7 @@ export default function Index() {
                   className="rounded-xl bg-amber-400 px-8 text-base font-black text-black hover:bg-white"
                 >
                   <a href="#contact">
-                    Book Demo Session
+                    Send an Enquiry
                     <ChevronRight className="h-5 w-5" />
                   </a>
                 </Button>
@@ -378,7 +381,7 @@ export default function Index() {
                     The Mindset Behind the Moves
                   </h2>
                   <p className="mt-8 border-l-4 border-amber-400/40 pl-6 text-lg font-medium italic leading-8 text-slate-300">
-                    Chess is a journey of self-discovery. Gambit exists to give ambitious players the map,
+                    Chess is a journey of self-discovery. Gambit Chess Academy exists to give ambitious players the map,
                     structure, and resilience needed to reach their next level.
                   </p>
 
@@ -445,8 +448,8 @@ export default function Index() {
             </div>
 
             <div className="rounded-[2.5rem] bg-[#111] p-8 text-white shadow-2xl md:p-12">
-              <h3 className="font-['Playfair_Display'] text-3xl font-bold">Book Demo Session</h3>
-              <form className="mt-8 space-y-6" onSubmit={handleBookingSubmit}>
+              <h3 className="font-['Playfair_Display'] text-3xl font-bold">Send an Enquiry</h3>
+              <form className="mt-8 space-y-6" onSubmit={handleEnquirySubmit}>
                 <div className="space-y-2">
                   <label
                     htmlFor="studentName"
@@ -458,9 +461,9 @@ export default function Index() {
                     id="studentName"
                     type="text"
                     required
-                    value={booking.studentName}
+                    value={enquiry.studentName}
                     onChange={(event) =>
-                      setBooking((current) => ({
+                      setEnquiry((current) => ({
                         ...current,
                         studentName: event.target.value,
                       }))
@@ -481,9 +484,9 @@ export default function Index() {
                     id="whatsappNumber"
                     type="text"
                     required
-                    value={booking.whatsappNumber}
+                    value={enquiry.whatsappNumber}
                     onChange={(event) =>
-                      setBooking((current) => ({
+                      setEnquiry((current) => ({
                         ...current,
                         whatsappNumber: event.target.value,
                       }))
@@ -493,20 +496,34 @@ export default function Index() {
                   />
                 </div>
 
-                <Button
-                  type="submit"
-                  disabled={submitting}
-                  className="h-14 w-full rounded-xl bg-amber-400 text-base font-black text-black hover:bg-white"
-                >
-                  {submitting ? "Analyzing Moves..." : "Confirm Booking"}
-                </Button>
+                <div className="space-y-2">
+                  <label
+                    htmlFor="enquiryMessage"
+                    className="ml-1 text-[10px] font-black uppercase tracking-[0.24em] text-amber-300/70"
+                  >
+                    How can we help?
+                  </label>
+                  <textarea
+                    id="enquiryMessage"
+                    required
+                    rows={4}
+                    value={enquiry.message}
+                    onChange={(event) =>
+                      setEnquiry((current) => ({
+                        ...current,
+                        message: event.target.value,
+                      }))
+                    }
+                    placeholder="Tell us what you’re looking for..."
+                    className="w-full rounded-xl border border-white/10 bg-white/5 px-5 py-4 text-white outline-none transition focus:border-amber-400"
+                  />
+                </div>
 
                 <Button
-                  asChild
-                  variant="outline"
-                  className="h-14 w-full rounded-xl border-white/10 bg-white/5 text-base font-black text-white hover:bg-white hover:text-black"
+                  type="submit"
+                  className="h-14 w-full rounded-xl bg-amber-400 text-base font-black text-black hover:bg-white"
                 >
-                  <Link to="/login">Login to Dashboard</Link>
+                  Send Enquiry on WhatsApp
                 </Button>
               </form>
             </div>
@@ -534,8 +551,12 @@ export default function Index() {
           <div className="grid gap-12 md:grid-cols-4">
             <div>
               <div className="mb-5 flex items-center gap-3">
-                <Crown className="h-8 w-8 text-amber-400" />
-                <span className="font-['Playfair_Display'] text-xl font-bold">Gambit Chess</span>
+                <img
+                  src="/gambit-chess-icon.png"
+                  alt="Gambit Chess Academy logo"
+                  className="h-10 w-10 rounded-lg object-contain"
+                />
+                <span className="font-['Playfair_Display'] text-xl font-bold">Gambit Chess Academy</span>
               </div>
               <p className="max-w-xs text-sm leading-7 text-slate-400">
                 Precision in every move. Excellence in every student. Join a disciplined academy for ambitious
@@ -591,7 +612,7 @@ export default function Index() {
       </footer>
 
       <a
-        href="https://wa.me/919766370977"
+        href="https://wa.me/917709901518"
         target="_blank"
         rel="noreferrer"
         className="fixed bottom-6 right-6 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-green-500 text-white shadow-2xl transition hover:scale-110"
