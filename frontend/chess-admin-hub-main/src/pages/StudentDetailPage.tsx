@@ -46,6 +46,7 @@ interface StudentFormState {
   email: string;
   age: string;
   phoneNumber: string;
+  alternatePhoneNumber: string;
   address: string;
   parentName: string;
   parentContact: string;
@@ -58,6 +59,7 @@ const emptyForm: StudentFormState = {
   email: "",
   age: "",
   phoneNumber: "",
+  alternatePhoneNumber: "",
   address: "",
   parentName: "",
   parentContact: "",
@@ -95,6 +97,7 @@ function mapStudentToForm(student: UserProfileResponse): StudentFormState {
     email: student.email,
     age: student.age != null ? String(student.age) : "",
     phoneNumber: student.phoneNumber ?? "",
+    alternatePhoneNumber: student.alternatePhoneNumber ?? "",
     address: student.address ?? "",
     parentName: student.parentName ?? "",
     parentContact: student.parentContact ?? "",
@@ -231,6 +234,7 @@ export default function StudentDetailPage() {
       email: form.email.trim(),
       age: Number(form.age),
       phoneNumber: form.phoneNumber.trim(),
+      alternatePhoneNumber: form.alternatePhoneNumber.trim(),
       address: form.address.trim(),
       parentName: form.parentName.trim(),
       parentContact: form.parentContact.trim(),
@@ -339,7 +343,8 @@ export default function StudentDetailPage() {
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <DetailLine label="Age" value={student.age ?? "NA"} />
-              <DetailLine label="Phone" value={valueOrNA(student.phoneNumber)} />
+              <DetailLine label="WhatsApp Number" value={valueOrNA(student.phoneNumber)} />
+              <DetailLine label="Alternate Mobile Number" value={valueOrNA(student.alternatePhoneNumber)} />
               <DetailLine label="Batch" value={valueOrNA(student.batchName)} />
               <DetailLine label="Coach" value={valueOrNA(student.coachName ?? studentBatch?.coachName)} />
               <DetailLine label="Parent" value={valueOrNA(student.parentName)} />
@@ -486,7 +491,7 @@ export default function StudentDetailPage() {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="detail-phone">Phone Number</Label>
+                  <Label htmlFor="detail-phone">WhatsApp Number</Label>
                   <Input
                     id="detail-phone"
                     type="tel"
@@ -502,6 +507,25 @@ export default function StudentDetailPage() {
                       }))
                     }
                     required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="detail-alternate-phone">Alternate Mobile Number</Label>
+                  <Input
+                    id="detail-alternate-phone"
+                    type="tel"
+                    className="mt-1.5"
+                    inputMode="numeric"
+                    pattern="[0-9]{10}"
+                    maxLength={10}
+                    value={form.alternatePhoneNumber}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        alternatePhoneNumber: normalizePhoneNumberInput(event.target.value),
+                      }))
+                    }
+                    placeholder="Optional"
                   />
                 </div>
                 <div>

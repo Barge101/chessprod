@@ -28,5 +28,8 @@ public record SignupRequest(
 
         @NotBlank(message = "Phone number is required")
         @Pattern(regexp = "^\\d{10}$", message = "Phone number must be exactly 10 digits")
-        String phoneNumber) {
+        String phoneNumber,
+
+        @Pattern(regexp = "^$|^\\d{10}$", message = "Alternate mobile number must be exactly 10 digits")
+        String alternatePhoneNumber) {
 }

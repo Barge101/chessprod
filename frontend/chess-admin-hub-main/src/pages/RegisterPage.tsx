@@ -17,6 +17,7 @@ export default function RegisterPage() {
     email: "",
     password: "",
     phoneNumber: "",
+    alternatePhoneNumber: "",
   });
   const [submitting, setSubmitting] = useState(false);
 
@@ -32,6 +33,7 @@ export default function RegisterPage() {
         lastName: form.lastName.trim(),
         email: form.email.trim(),
         phoneNumber: form.phoneNumber.trim(),
+        alternatePhoneNumber: form.alternatePhoneNumber.trim(),
       });
 
       toast.success(response.message || "Registration successful");
@@ -167,7 +169,7 @@ export default function RegisterPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="phoneNumber">Phone number</Label>
+                    <Label htmlFor="phoneNumber">WhatsApp Number</Label>
                     <div className="relative">
                       <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                       <Input
@@ -188,6 +190,25 @@ export default function RegisterPage() {
                         required
                       />
                     </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="alternatePhoneNumber">Alternate Mobile Number</Label>
+                    <Input
+                      id="alternatePhoneNumber"
+                      type="tel"
+                      placeholder="Optional"
+                      className="h-11"
+                      inputMode="numeric"
+                      pattern="[0-9]{10}"
+                      maxLength={10}
+                      value={form.alternatePhoneNumber}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          alternatePhoneNumber: normalizePhoneNumberInput(event.target.value),
+                        }))
+                      }
+                    />
                   </div>
                 </div>
 

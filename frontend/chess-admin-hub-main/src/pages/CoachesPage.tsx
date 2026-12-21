@@ -26,6 +26,7 @@ interface CoachFormState {
   email: string;
   password: string;
   phoneNumber: string;
+  alternatePhoneNumber: string;
   address: string;
   chessComUsername: string;
 }
@@ -36,6 +37,7 @@ const emptyForm: CoachFormState = {
   email: "",
   password: "",
   phoneNumber: "",
+  alternatePhoneNumber: "",
   address: "",
   chessComUsername: "",
 };
@@ -114,6 +116,7 @@ export default function CoachesPage() {
         `${coach.firstName} ${coach.lastName}`,
         coach.email,
         coach.phoneNumber ?? "",
+        coach.alternatePhoneNumber ?? "",
         coach.address ?? "",
         coach.chessComProfile?.username ?? "",
         coach.chessComProfile?.name ?? "",
@@ -138,6 +141,7 @@ export default function CoachesPage() {
         email: form.email.trim(),
         password: form.password,
         phoneNumber: form.phoneNumber.trim(),
+        alternatePhoneNumber: form.alternatePhoneNumber.trim(),
         address: form.address.trim(),
         chessComUsername: form.chessComUsername.trim(),
       };
@@ -250,7 +254,7 @@ export default function CoachesPage() {
                   </div>
 
                   <div>
-                    <Label htmlFor="coach-phone">Phone Number</Label>
+                    <Label htmlFor="coach-phone">WhatsApp Number</Label>
                     <Input
                       id="coach-phone"
                       type="tel"
@@ -267,6 +271,27 @@ export default function CoachesPage() {
                         }))
                       }
                       required
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="coach-alternate-phone">Alternate Mobile Number</Label>
+                    <Input
+                      id="coach-alternate-phone"
+                      type="tel"
+                      className="mt-1.5"
+                      inputMode="numeric"
+                      pattern="[0-9]{10}"
+                      maxLength={10}
+                      autoComplete="off"
+                      value={form.alternatePhoneNumber}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          alternatePhoneNumber: normalizePhoneNumberInput(event.target.value),
+                        }))
+                      }
+                      placeholder="Optional"
                     />
                   </div>
 
@@ -330,7 +355,8 @@ export default function CoachesPage() {
                     <TableHead>Name</TableHead>
                     <TableHead>Batches</TableHead>
                     <TableHead>Chess.com</TableHead>
-                    <TableHead>Phone</TableHead>
+                    <TableHead>WhatsApp Number</TableHead>
+                    <TableHead>Alternate Mobile Number</TableHead>
                     <TableHead>Address</TableHead>
                     <TableHead>Status</TableHead>
                   </TableRow>
@@ -398,6 +424,7 @@ export default function CoachesPage() {
                         )}
                       </TableCell>
                       <TableCell>{coach.phoneNumber || "NA"}</TableCell>
+                      <TableCell>{coach.alternatePhoneNumber || "NA"}</TableCell>
                       <TableCell className="max-w-xs truncate">{coach.address || "NA"}</TableCell>
                       <TableCell>
                         <Badge variant="secondary" className="border-0 bg-success/10 text-success">

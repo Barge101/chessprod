@@ -66,6 +66,7 @@ interface CoachFormState {
   lastName: string;
   email: string;
   phoneNumber: string;
+  alternatePhoneNumber: string;
   address: string;
   chessComUsername: string;
 }
@@ -86,6 +87,7 @@ const emptyCoachForm: CoachFormState = {
   lastName: "",
   email: "",
   phoneNumber: "",
+  alternatePhoneNumber: "",
   address: "",
   chessComUsername: "",
 };
@@ -265,6 +267,7 @@ function mapCoachToForm(coach: UserProfileResponse): CoachFormState {
     lastName: coach.lastName,
     email: coach.email,
     phoneNumber: coach.phoneNumber ?? "",
+    alternatePhoneNumber: coach.alternatePhoneNumber ?? "",
     address: coach.address ?? "",
     chessComUsername: coach.chessComProfile?.username ?? "",
   };
@@ -619,6 +622,7 @@ export default function BatchesPage() {
         lastName: coachForm.lastName.trim(),
         email: coachForm.email.trim(),
         phoneNumber: coachForm.phoneNumber.trim(),
+        alternatePhoneNumber: coachForm.alternatePhoneNumber.trim(),
         address: coachForm.address.trim(),
         chessComUsername: coachForm.chessComUsername.trim(),
       };
@@ -968,8 +972,12 @@ export default function BatchesPage() {
               </CardHeader>
               <CardContent className="space-y-3 text-sm">
                 <div className="flex items-center justify-between gap-4">
-                  <span className="text-muted-foreground">Phone</span>
+                  <span className="text-muted-foreground">WhatsApp Number</span>
                   <span className="font-medium text-right">{valueOrNA(selectedCoach.phoneNumber)}</span>
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-muted-foreground">Alternate Mobile Number</span>
+                  <span className="font-medium text-right">{valueOrNA(selectedCoach.alternatePhoneNumber)}</span>
                 </div>
                 <div className="flex items-center justify-between gap-4">
                   <span className="text-muted-foreground">Address</span>
@@ -1497,7 +1505,7 @@ export default function BatchesPage() {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="coach-detail-phone">Phone Number</Label>
+                  <Label htmlFor="coach-detail-phone">WhatsApp Number</Label>
                   <Input
                     id="coach-detail-phone"
                     type="tel"
@@ -1513,6 +1521,25 @@ export default function BatchesPage() {
                       }))
                     }
                     required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="coach-detail-alternate-phone">Alternate Mobile Number</Label>
+                  <Input
+                    id="coach-detail-alternate-phone"
+                    type="tel"
+                    className="mt-1.5"
+                    inputMode="numeric"
+                    pattern="[0-9]{10}"
+                    maxLength={10}
+                    value={coachForm.alternatePhoneNumber}
+                    onChange={(event) =>
+                      setCoachForm((current) => ({
+                        ...current,
+                        alternatePhoneNumber: normalizePhoneNumberInput(event.target.value),
+                      }))
+                    }
+                    placeholder="Optional"
                   />
                 </div>
                 <div>

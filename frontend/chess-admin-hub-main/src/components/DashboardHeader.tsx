@@ -33,6 +33,7 @@ export function DashboardHeader({ profileShortcutEnabled = true }: DashboardHead
     lastName: user?.lastName || "",
     email: userEmail,
     phoneNumber: userPhone,
+    alternatePhoneNumber: user?.alternatePhoneNumber || "",
   });
   const [passwordForm, setPasswordForm] = useState({
     currentPassword: "",
@@ -51,6 +52,7 @@ export function DashboardHeader({ profileShortcutEnabled = true }: DashboardHead
       lastName: user?.lastName || "",
       email: user?.email || "",
       phoneNumber: user?.phoneNumber || "",
+      alternatePhoneNumber: user?.alternatePhoneNumber || "",
     });
     setProfileOpen(true);
   }
@@ -65,6 +67,7 @@ export function DashboardHeader({ profileShortcutEnabled = true }: DashboardHead
         lastName: profileForm.lastName,
         email: profileForm.email,
         phoneNumber: profileForm.phoneNumber,
+        alternatePhoneNumber: profileForm.alternatePhoneNumber,
       });
 
       setProfileForm((current) => ({
@@ -73,6 +76,7 @@ export function DashboardHeader({ profileShortcutEnabled = true }: DashboardHead
         lastName: response.lastName,
         email: response.email,
         phoneNumber: response.phoneNumber || "",
+        alternatePhoneNumber: response.alternatePhoneNumber || "",
       }));
       toast.success("Profile updated successfully.");
     } catch (error) {
@@ -199,7 +203,7 @@ export function DashboardHeader({ profileShortcutEnabled = true }: DashboardHead
                 </div>
 
                 <div>
-                  <Label htmlFor="profile-phone">Phone</Label>
+                  <Label htmlFor="profile-phone">WhatsApp Number</Label>
                   <Input
                     id="profile-phone"
                     type="tel"
@@ -215,6 +219,26 @@ export function DashboardHeader({ profileShortcutEnabled = true }: DashboardHead
                       }))
                     }
                     required
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="profile-alternate-phone">Alternate Mobile Number</Label>
+                  <Input
+                    id="profile-alternate-phone"
+                    type="tel"
+                    className="mt-1.5"
+                    inputMode="numeric"
+                    pattern="[0-9]{10}"
+                    maxLength={10}
+                    value={profileForm.alternatePhoneNumber}
+                    onChange={(event) =>
+                      setProfileForm((current) => ({
+                        ...current,
+                        alternatePhoneNumber: normalizePhoneNumberInput(event.target.value),
+                      }))
+                    }
+                    placeholder="Optional"
                   />
                 </div>
 

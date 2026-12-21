@@ -29,6 +29,7 @@ interface StudentFormState {
   password: string;
   age: string;
   phoneNumber: string;
+  alternatePhoneNumber: string;
   address: string;
   parentName: string;
   parentContact: string;
@@ -42,6 +43,7 @@ const emptyStudentForm: StudentFormState = {
   password: "",
   age: "",
   phoneNumber: "",
+  alternatePhoneNumber: "",
   address: "",
   parentName: "",
   parentContact: "",
@@ -114,6 +116,7 @@ export default function StudentsPage() {
         `${student.firstName} ${student.lastName}`,
         student.email,
         student.phoneNumber ?? "",
+        student.alternatePhoneNumber ?? "",
         student.parentName ?? "",
         student.parentContact ?? "",
         student.batchName ?? "",
@@ -140,6 +143,7 @@ export default function StudentsPage() {
         email: form.email.trim(),
         age: Number(form.age),
         phoneNumber: form.phoneNumber.trim(),
+        alternatePhoneNumber: form.alternatePhoneNumber.trim(),
         address: form.address.trim(),
         parentName: form.parentName.trim(),
         parentContact: form.parentContact.trim(),
@@ -198,7 +202,7 @@ export default function StudentsPage() {
                 Add Student
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl">
+            <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Add New Student</DialogTitle>
                 <DialogDescription>
@@ -278,7 +282,7 @@ export default function StudentsPage() {
                   </div>
 
                   <div>
-                    <Label htmlFor="student-phone">Phone Number</Label>
+                    <Label htmlFor="student-phone">WhatsApp Number</Label>
                     <Input
                       id="student-phone"
                       type="tel"
@@ -295,6 +299,27 @@ export default function StudentsPage() {
                         }))
                       }
                       required
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="student-alternate-phone">Alternate Mobile Number</Label>
+                    <Input
+                      id="student-alternate-phone"
+                      type="tel"
+                      className="mt-1.5"
+                      inputMode="numeric"
+                      pattern="[0-9]{10}"
+                      maxLength={10}
+                      autoComplete="off"
+                      value={form.alternatePhoneNumber}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          alternatePhoneNumber: normalizePhoneNumberInput(event.target.value),
+                        }))
+                      }
+                      placeholder="Optional"
                     />
                   </div>
 
@@ -397,7 +422,8 @@ export default function StudentsPage() {
                     <TableHead>Age</TableHead>
                     <TableHead>Batch</TableHead>
                     <TableHead>Chess.com</TableHead>
-                    <TableHead>Phone</TableHead>
+                    <TableHead>WhatsApp Number</TableHead>
+                    <TableHead>Alternate Mobile Number</TableHead>
                     <TableHead>Parent Contact</TableHead>
                     <TableHead>Address</TableHead>
                     <TableHead>Status</TableHead>
@@ -462,6 +488,7 @@ export default function StudentsPage() {
                         )}
                       </TableCell>
                       <TableCell>{student.phoneNumber || "NA"}</TableCell>
+                      <TableCell>{student.alternatePhoneNumber || "NA"}</TableCell>
                       <TableCell>
                         <div>
                           <p>{student.parentName || "NA"}</p>

@@ -61,6 +61,9 @@ public class User {
     @Column(length = 20)
     private String phoneNumber;
 
+    @Column(length = 20)
+    private String alternatePhoneNumber;
+
     @Column
     private Integer age;
 

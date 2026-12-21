@@ -29,6 +29,7 @@ export default function StudentProfileLivePage() {
     lastName: "",
     email: "",
     phoneNumber: "",
+    alternatePhoneNumber: "",
     age: "",
     address: "",
     parentName: "",
@@ -49,6 +50,7 @@ export default function StudentProfileLivePage() {
           lastName: response.lastName,
           email: response.email,
           phoneNumber: response.phoneNumber || "",
+          alternatePhoneNumber: response.alternatePhoneNumber || "",
           age: response.age != null ? String(response.age) : "",
           address: response.address || "",
           parentName: response.parentName || "",
@@ -74,6 +76,7 @@ export default function StudentProfileLivePage() {
         lastName: form.lastName,
         email: form.email,
         phoneNumber: form.phoneNumber,
+        alternatePhoneNumber: form.alternatePhoneNumber,
         age: form.age.trim() ? Number(form.age) : null,
         address: form.address.trim() || null,
         parentName: form.parentName.trim() || null,
@@ -87,6 +90,7 @@ export default function StudentProfileLivePage() {
         lastName: updatedAuth.lastName,
         email: updatedAuth.email,
         phoneNumber: updatedAuth.phoneNumber || "",
+        alternatePhoneNumber: latestProfile.alternatePhoneNumber || "",
         age: latestProfile.age != null ? String(latestProfile.age) : "",
         address: latestProfile.address || "",
         parentName: latestProfile.parentName || "",
@@ -216,7 +220,11 @@ export default function StudentProfileLivePage() {
               </div>
               <div className="flex items-center gap-3 text-sm">
                 <Phone className="h-4 w-4 text-muted-foreground" />
-                <span>{profile.phoneNumber || "Phone not added yet"}</span>
+                <span>{profile.phoneNumber || "WhatsApp number not added yet"}</span>
+              </div>
+              <div className="flex items-center gap-3 text-sm">
+                <Phone className="h-4 w-4 text-muted-foreground" />
+                <span>{profile.alternatePhoneNumber || "Alternate mobile not added yet"}</span>
               </div>
               <div className="flex items-center gap-3 text-sm">
                 <Phone className="h-4 w-4 text-muted-foreground" />
@@ -271,6 +279,7 @@ export default function StudentProfileLivePage() {
                 lastName: profile.lastName,
                 email: profile.email,
                 phoneNumber: profile.phoneNumber || "",
+                alternatePhoneNumber: profile.alternatePhoneNumber || "",
                 age: profile.age != null ? String(profile.age) : "",
                 address: profile.address || "",
                 parentName: profile.parentName || "",
@@ -332,7 +341,7 @@ export default function StudentProfileLivePage() {
                       />
                     </div>
                     <div>
-                      <Label htmlFor="student-phone">Phone</Label>
+                      <Label htmlFor="student-phone">WhatsApp Number</Label>
                       <Input
                         id="student-phone"
                         type="tel"
@@ -348,6 +357,25 @@ export default function StudentProfileLivePage() {
                           }))
                         }
                         required
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="student-alternate-phone">Alternate Mobile Number</Label>
+                      <Input
+                        id="student-alternate-phone"
+                        type="tel"
+                        className="mt-1.5"
+                        inputMode="numeric"
+                        pattern="[0-9]{10}"
+                        maxLength={10}
+                        value={form.alternatePhoneNumber}
+                        onChange={(event) =>
+                          setForm((current) => ({
+                            ...current,
+                            alternatePhoneNumber: normalizePhoneNumberInput(event.target.value),
+                          }))
+                        }
+                        placeholder="Optional"
                       />
                     </div>
                   </div>

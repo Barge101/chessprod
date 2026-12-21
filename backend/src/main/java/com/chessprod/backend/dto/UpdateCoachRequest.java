@@ -22,6 +22,9 @@ public record UpdateCoachRequest(
         @Pattern(regexp = "^\\d{10}$", message = "Phone number must be exactly 10 digits")
         String phoneNumber,
 
+        @Pattern(regexp = "^$|^\\d{10}$", message = "Alternate mobile number must be exactly 10 digits")
+        String alternatePhoneNumber,
+
         @NotBlank(message = "Address is required")
         @Size(max = 255, message = "Address can be at most 255 characters")
         String address,

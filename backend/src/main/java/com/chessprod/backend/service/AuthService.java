@@ -57,6 +57,7 @@ public class AuthService {
                 request.password(),
                 Role.STUDENT,
                 request.phoneNumber(),
+                request.alternatePhoneNumber(),
                 request.age(),
                 request.address(),
                 request.parentName(),
@@ -73,6 +74,7 @@ public class AuthService {
                 request.password(),
                 Role.COACH,
                 request.phoneNumber(),
+                request.alternatePhoneNumber(),
                 null,
                 request.address(),
                 null,
@@ -94,6 +96,7 @@ public class AuthService {
                 request.password(),
                 Role.STUDENT,
                 request.phoneNumber(),
+                request.alternatePhoneNumber(),
                 request.age(),
                 request.address(),
                 request.parentName(),
@@ -116,6 +119,9 @@ public class AuthService {
         student.setEmail(normalizedEmail);
         student.setAge(request.age());
         student.setPhoneNumber(normalizeOptional(request.phoneNumber()));
+        if (request.alternatePhoneNumber() != null) {
+            student.setAlternatePhoneNumber(normalizeOptional(request.alternatePhoneNumber()));
+        }
         student.setAddress(normalizeOptional(request.address()));
         student.setParentName(normalizeOptional(request.parentName()));
         student.setParentContact(normalizeOptional(request.parentContact()));
@@ -138,6 +144,9 @@ public class AuthService {
         coach.setLastName(request.lastName().trim());
         coach.setEmail(normalizedEmail);
         coach.setPhoneNumber(normalizeOptional(request.phoneNumber()));
+        if (request.alternatePhoneNumber() != null) {
+            coach.setAlternatePhoneNumber(normalizeOptional(request.alternatePhoneNumber()));
+        }
         coach.setAddress(normalizeOptional(request.address()));
         applyChessComProfile(coach, chessComProfile);
 
@@ -199,6 +208,9 @@ public class AuthService {
         student.setEmail(normalizedEmail);
         student.setAge(request.age());
         student.setPhoneNumber(normalizeOptional(request.phoneNumber()));
+        if (request.alternatePhoneNumber() != null) {
+            student.setAlternatePhoneNumber(normalizeOptional(request.alternatePhoneNumber()));
+        }
         student.setAddress(normalizeOptional(request.address()));
         student.setParentName(normalizeOptional(request.parentName()));
         student.setParentContact(normalizeOptional(request.parentContact()));
@@ -410,7 +422,10 @@ public class AuthService {
         user.setFirstName(request.firstName().trim());
         user.setLastName(request.lastName().trim());
         user.setEmail(normalizedEmail);
-        user.setPhoneNumber(request.phoneNumber());
+        user.setPhoneNumber(normalizeOptional(request.phoneNumber()));
+        if (request.alternatePhoneNumber() != null) {
+            user.setAlternatePhoneNumber(normalizeOptional(request.alternatePhoneNumber()));
+        }
 
         if (user.getRole() == Role.STUDENT) {
             user.setAge(request.age());
@@ -463,6 +478,7 @@ public class AuthService {
                 request.password(),
                 role,
                 request.phoneNumber(),
+                request.alternatePhoneNumber(),
                 null,
                 null,
                 null,
@@ -481,6 +497,7 @@ public class AuthService {
                 .email(user.getEmail())
                 .role(user.getRole())
                 .phoneNumber(user.getPhoneNumber())
+                .alternatePhoneNumber(user.getAlternatePhoneNumber())
                 .token(jwtService.generateToken(userDetails))
                 .message(message)
                 .build();
@@ -508,6 +525,7 @@ public class AuthService {
             String password,
             Role role,
             String phoneNumber,
+            String alternatePhoneNumber,
             Integer age,
             String address,
             String parentName,
@@ -528,6 +546,7 @@ public class AuthService {
                 password,
                 role,
                 phoneNumber,
+                alternatePhoneNumber,
                 age,
                 address,
                 parentName,
@@ -550,6 +569,7 @@ public class AuthService {
                 .status(user.getStatus())
                 .enabled(user.getEnabled())
                 .phoneNumber(user.getPhoneNumber())
+                .alternatePhoneNumber(user.getAlternatePhoneNumber())
                 .age(user.getAge())
                 .address(user.getAddress())
                 .parentName(user.getParentName())
@@ -865,6 +885,7 @@ public class AuthService {
             String rawPassword,
             Role role,
             String phoneNumber,
+            String alternatePhoneNumber,
             Integer age,
             String address,
             String parentName,
@@ -877,6 +898,7 @@ public class AuthService {
                 .passwordHash(passwordEncoder.encode(rawPassword))
                 .role(role)
                 .phoneNumber(normalizeOptional(phoneNumber))
+                .alternatePhoneNumber(normalizeOptional(alternatePhoneNumber))
                 .age(age)
                 .address(normalizeOptional(address))
                 .parentName(normalizeOptional(parentName))

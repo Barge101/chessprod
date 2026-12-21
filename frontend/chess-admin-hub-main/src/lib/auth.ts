@@ -7,6 +7,7 @@ export interface AuthUser {
   email: string;
   role: UserRole;
   phoneNumber?: string | null;
+  alternatePhoneNumber?: string | null;
 }
 
 export interface AuthResponse extends AuthUser {
@@ -25,6 +26,7 @@ export interface SignupPayload {
   email: string;
   password: string;
   phoneNumber: string;
+  alternatePhoneNumber?: string;
 }
 
 export interface CreateCoachPayload {
@@ -33,6 +35,7 @@ export interface CreateCoachPayload {
   email: string;
   password: string;
   phoneNumber: string;
+  alternatePhoneNumber?: string;
   address: string;
   chessComUsername: string;
 }
@@ -42,6 +45,7 @@ export interface UpdateCoachPayload {
   lastName: string;
   email: string;
   phoneNumber: string;
+  alternatePhoneNumber?: string;
   address: string;
   chessComUsername: string;
 }
@@ -53,6 +57,7 @@ export interface CreateStudentPayload {
   password: string;
   age: number;
   phoneNumber: string;
+  alternatePhoneNumber?: string;
   address: string;
   parentName: string;
   parentContact: string;
@@ -65,6 +70,7 @@ export interface UpdateStudentPayload {
   email: string;
   age: number;
   phoneNumber: string;
+  alternatePhoneNumber?: string;
   address: string;
   parentName: string;
   parentContact: string;
@@ -76,6 +82,7 @@ export interface UpdateProfilePayload {
   lastName: string;
   email: string;
   phoneNumber: string;
+  alternatePhoneNumber?: string | null;
   age?: number | null;
   address?: string | null;
   parentName?: string | null;
@@ -91,6 +98,7 @@ export interface UserProfileResponse extends AuthUser {
   status: string | null;
   enabled: boolean | null;
   phoneNumber: string | null;
+  alternatePhoneNumber?: string | null;
   age: number | null;
   address: string | null;
   parentName: string | null;
@@ -299,6 +307,7 @@ function buildUser(response: AuthResponse): AuthUser {
     email: response.email,
     role: response.role,
     phoneNumber: response.phoneNumber,
+    alternatePhoneNumber: response.alternatePhoneNumber,
   };
 }
 

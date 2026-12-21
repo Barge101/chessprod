@@ -14,6 +14,7 @@ public record UserProfileResponse(
         String status,
         Boolean enabled,
         String phoneNumber,
+        String alternatePhoneNumber,
         Integer age,
         String address,
         String parentName,
