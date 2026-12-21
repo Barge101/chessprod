@@ -4,13 +4,33 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Mail, Phone, MapPin, Edit2, GraduationCap, UserRound, ShieldCheck } from "lucide-react";
-import { changeMyPassword, fetchMyProfile, updateMyProfile, type UserProfileResponse } from "@/lib/auth";
+import {
+  Mail,
+  Phone,
+  MapPin,
+  Edit2,
+  GraduationCap,
+  UserRound,
+  ShieldCheck,
+} from "lucide-react";
+import {
+  changeMyPassword,
+  fetchMyProfile,
+  updateMyProfile,
+  type UserProfileResponse,
+} from "@/lib/auth";
 import { toast } from "@/components/ui/sonner";
 import { normalizePhoneNumberInput } from "@/lib/phone";
 
@@ -58,7 +78,10 @@ export default function StudentProfileLivePage() {
         });
       })
       .catch((error) => {
-        const message = error instanceof Error ? error.message : "Unable to load your profile right now.";
+        const message =
+          error instanceof Error
+            ? error.message
+            : "Unable to load your profile right now.";
         toast.error(message);
       })
       .finally(() => {
@@ -99,7 +122,10 @@ export default function StudentProfileLivePage() {
       setEditDialogOpen(false);
       toast.success("Profile updated successfully.");
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Unable to update your profile right now.";
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to update your profile right now.";
       toast.error(message);
     } finally {
       setSaving(false);
@@ -129,7 +155,10 @@ export default function StudentProfileLivePage() {
       setEditDialogOpen(false);
       toast.success("Password updated successfully.");
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Unable to update your password right now.";
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to update your password right now.";
       toast.error(message);
     } finally {
       setSavingPassword(false);
@@ -142,7 +171,9 @@ export default function StudentProfileLivePage() {
         <div className="max-w-4xl space-y-6">
           <div>
             <h1 className="text-2xl font-semibold">My Profile</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Loading your profile...</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Loading your profile...
+            </p>
           </div>
         </div>
       </StudentLayout>
@@ -155,7 +186,9 @@ export default function StudentProfileLivePage() {
         <div className="max-w-4xl space-y-6">
           <div>
             <h1 className="text-2xl font-semibold">My Profile</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Unable to load profile details right now.</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Unable to load profile details right now.
+            </p>
           </div>
         </div>
       </StudentLayout>
@@ -169,7 +202,9 @@ export default function StudentProfileLivePage() {
       <div className="max-w-4xl space-y-6">
         <div>
           <h1 className="text-2xl font-semibold">My Profile</h1>
-          <p className="mt-1 text-sm text-muted-foreground">View and manage your personal information</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            View and manage your personal information
+          </p>
         </div>
 
         <Card className="card-shadow">
@@ -185,10 +220,16 @@ export default function StudentProfileLivePage() {
                   <div>
                     <h2 className="text-xl font-semibold">{fullName}</h2>
                     <p className="mt-0.5 text-sm text-muted-foreground">
-                      {profile.age != null ? `Age ${profile.age}` : "Age not added yet"}
+                      {profile.age != null
+                        ? `Age ${profile.age}`
+                        : "Age not added yet"}
                     </p>
                   </div>
-                  <Button variant="outline" size="sm" onClick={() => setEditDialogOpen(true)}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setEditDialogOpen(true)}
+                  >
                     <Edit2 className="mr-1.5 h-4 w-4" /> Edit Profile
                   </Button>
                 </div>
@@ -199,7 +240,8 @@ export default function StudentProfileLivePage() {
                   <Badge variant="secondary">{profile.role}</Badge>
                   {profile.chessComProfile?.verified ? (
                     <Badge variant="secondary">
-                      <ShieldCheck className="mr-1 h-3 w-3" /> Chess.com Verified
+                      <ShieldCheck className="mr-1 h-3 w-3" /> Chess.com
+                      Verified
                     </Badge>
                   ) : null}
                 </div>
@@ -220,15 +262,22 @@ export default function StudentProfileLivePage() {
               </div>
               <div className="flex items-center gap-3 text-sm">
                 <Phone className="h-4 w-4 text-muted-foreground" />
-                <span>{profile.phoneNumber || "WhatsApp number not added yet"}</span>
+                <span>
+                  {profile.phoneNumber || "WhatsApp number not added yet"}
+                </span>
               </div>
               <div className="flex items-center gap-3 text-sm">
                 <Phone className="h-4 w-4 text-muted-foreground" />
-                <span>{profile.alternatePhoneNumber || "Alternate mobile not added yet"}</span>
+                <span>
+                  {profile.alternatePhoneNumber ||
+                    "Alternate mobile not added yet"}
+                </span>
               </div>
               <div className="flex items-center gap-3 text-sm">
                 <Phone className="h-4 w-4 text-muted-foreground" />
-                <span>{profile.parentContact || "Parent contact not added yet"}</span>
+                <span>
+                  {profile.parentContact || "Parent contact not added yet"}
+                </span>
               </div>
               <div className="flex items-center gap-3 text-sm">
                 <MapPin className="h-4 w-4 text-muted-foreground" />
@@ -244,7 +293,9 @@ export default function StudentProfileLivePage() {
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3 text-sm">
                 <GraduationCap className="h-4 w-4 text-muted-foreground" />
-                <span className="font-medium">{profile.batchName || "Batch not assigned yet"}</span>
+                <span className="font-medium">
+                  {profile.batchName || "Batch not assigned yet"}
+                </span>
               </div>
               <div className="flex items-center gap-3 text-sm">
                 <UserRound className="h-4 w-4 text-muted-foreground" />
@@ -253,16 +304,28 @@ export default function StudentProfileLivePage() {
               <Separator />
               <div className="space-y-2 text-sm">
                 <div>
-                  <p className="mb-1 text-xs text-muted-foreground">Parent / Guardian</p>
-                  <p className="font-medium">{profile.parentName || "Not added yet"}</p>
+                  <p className="mb-1 text-xs text-muted-foreground">
+                    Parent / Guardian
+                  </p>
+                  <p className="font-medium">
+                    {profile.parentName || "Not added yet"}
+                  </p>
                 </div>
                 <div>
-                  <p className="mb-1 text-xs text-muted-foreground">Chess.com Username</p>
-                  <p className="font-medium">{profile.chessComProfile?.username || "Not linked yet"}</p>
+                  <p className="mb-1 text-xs text-muted-foreground">
+                    Chess.com Username
+                  </p>
+                  <p className="font-medium">
+                    {profile.chessComProfile?.username || "Not linked yet"}
+                  </p>
                 </div>
                 <div>
-                  <p className="mb-1 text-xs text-muted-foreground">Chess.com Title</p>
-                  <p className="font-medium">{profile.chessComProfile?.title || "None"}</p>
+                  <p className="mb-1 text-xs text-muted-foreground">
+                    Chess.com Title
+                  </p>
+                  <p className="font-medium">
+                    {profile.chessComProfile?.title || "None"}
+                  </p>
                 </div>
               </div>
             </CardContent>
@@ -293,10 +356,12 @@ export default function StudentProfileLivePage() {
             }
           }}
         >
-          <DialogContent className="max-w-2xl">
+          <DialogContent className="max-h-[calc(100vh-2rem)] max-w-2xl overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Edit Profile</DialogTitle>
-              <DialogDescription>Update your personal details or change your password.</DialogDescription>
+              <DialogDescription>
+                Update your personal details or change your password.
+              </DialogDescription>
             </DialogHeader>
             <Tabs defaultValue="details" className="w-full">
               <TabsList className="grid w-full grid-cols-2">
@@ -313,7 +378,12 @@ export default function StudentProfileLivePage() {
                         id="student-first-name"
                         className="mt-1.5"
                         value={form.firstName}
-                        onChange={(event) => setForm((current) => ({ ...current, firstName: event.target.value }))}
+                        onChange={(event) =>
+                          setForm((current) => ({
+                            ...current,
+                            firstName: event.target.value,
+                          }))
+                        }
                         required
                       />
                     </div>
@@ -323,7 +393,12 @@ export default function StudentProfileLivePage() {
                         id="student-last-name"
                         className="mt-1.5"
                         value={form.lastName}
-                        onChange={(event) => setForm((current) => ({ ...current, lastName: event.target.value }))}
+                        onChange={(event) =>
+                          setForm((current) => ({
+                            ...current,
+                            lastName: event.target.value,
+                          }))
+                        }
                         required
                       />
                     </div>
@@ -336,7 +411,12 @@ export default function StudentProfileLivePage() {
                         type="email"
                         className="mt-1.5"
                         value={form.email}
-                        onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))}
+                        onChange={(event) =>
+                          setForm((current) => ({
+                            ...current,
+                            email: event.target.value,
+                          }))
+                        }
                         required
                       />
                     </div>
@@ -353,14 +433,18 @@ export default function StudentProfileLivePage() {
                         onChange={(event) =>
                           setForm((current) => ({
                             ...current,
-                            phoneNumber: normalizePhoneNumberInput(event.target.value),
+                            phoneNumber: normalizePhoneNumberInput(
+                              event.target.value,
+                            ),
                           }))
                         }
                         required
                       />
                     </div>
                     <div>
-                      <Label htmlFor="student-alternate-phone">Alternate Mobile Number</Label>
+                      <Label htmlFor="student-alternate-phone">
+                        Alternate Mobile Number
+                      </Label>
                       <Input
                         id="student-alternate-phone"
                         type="tel"
@@ -372,7 +456,9 @@ export default function StudentProfileLivePage() {
                         onChange={(event) =>
                           setForm((current) => ({
                             ...current,
-                            alternatePhoneNumber: normalizePhoneNumberInput(event.target.value),
+                            alternatePhoneNumber: normalizePhoneNumberInput(
+                              event.target.value,
+                            ),
                           }))
                         }
                         placeholder="Optional"
@@ -388,21 +474,35 @@ export default function StudentProfileLivePage() {
                         min={1}
                         className="mt-1.5"
                         value={form.age}
-                        onChange={(event) => setForm((current) => ({ ...current, age: event.target.value }))}
+                        onChange={(event) =>
+                          setForm((current) => ({
+                            ...current,
+                            age: event.target.value,
+                          }))
+                        }
                       />
                     </div>
                     <div>
-                      <Label htmlFor="student-parent-name">Parent / Guardian Name</Label>
+                      <Label htmlFor="student-parent-name">
+                        Parent / Guardian Name
+                      </Label>
                       <Input
                         id="student-parent-name"
                         className="mt-1.5"
                         value={form.parentName}
-                        onChange={(event) => setForm((current) => ({ ...current, parentName: event.target.value }))}
+                        onChange={(event) =>
+                          setForm((current) => ({
+                            ...current,
+                            parentName: event.target.value,
+                          }))
+                        }
                       />
                     </div>
                   </div>
                   <div>
-                    <Label htmlFor="student-parent-contact">Parent / Guardian Contact</Label>
+                    <Label htmlFor="student-parent-contact">
+                      Parent / Guardian Contact
+                    </Label>
                     <Input
                       id="student-parent-contact"
                       type="tel"
@@ -414,7 +514,9 @@ export default function StudentProfileLivePage() {
                       onChange={(event) =>
                         setForm((current) => ({
                           ...current,
-                          parentContact: normalizePhoneNumberInput(event.target.value),
+                          parentContact: normalizePhoneNumberInput(
+                            event.target.value,
+                          ),
                         }))
                       }
                     />
@@ -425,11 +527,21 @@ export default function StudentProfileLivePage() {
                       id="student-address"
                       className="mt-1.5"
                       value={form.address}
-                      onChange={(event) => setForm((current) => ({ ...current, address: event.target.value }))}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          address: event.target.value,
+                        }))
+                      }
                     />
                   </div>
-                  <DialogFooter>
-                    <Button type="button" variant="outline" onClick={() => setEditDialogOpen(false)} disabled={saving}>
+                  <DialogFooter className="sticky bottom-0 border-t bg-background px-0 pt-4">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setEditDialogOpen(false)}
+                      disabled={saving}
+                    >
                       Cancel
                     </Button>
                     <Button type="submit" disabled={saving}>
@@ -442,7 +554,9 @@ export default function StudentProfileLivePage() {
               <TabsContent value="password" className="mt-5">
                 <form onSubmit={handlePasswordSubmit} className="space-y-4">
                   <div>
-                    <Label htmlFor="student-current-password">Current Password</Label>
+                    <Label htmlFor="student-current-password">
+                      Current Password
+                    </Label>
                     <Input
                       id="student-current-password"
                       type="password"
@@ -450,7 +564,10 @@ export default function StudentProfileLivePage() {
                       autoComplete="current-password"
                       value={passwordForm.currentPassword}
                       onChange={(event) =>
-                        setPasswordForm((current) => ({ ...current, currentPassword: event.target.value }))
+                        setPasswordForm((current) => ({
+                          ...current,
+                          currentPassword: event.target.value,
+                        }))
                       }
                       required
                     />
@@ -465,14 +582,19 @@ export default function StudentProfileLivePage() {
                         autoComplete="new-password"
                         value={passwordForm.newPassword}
                         onChange={(event) =>
-                          setPasswordForm((current) => ({ ...current, newPassword: event.target.value }))
+                          setPasswordForm((current) => ({
+                            ...current,
+                            newPassword: event.target.value,
+                          }))
                         }
                         minLength={6}
                         required
                       />
                     </div>
                     <div>
-                      <Label htmlFor="student-confirm-password">Confirm Password</Label>
+                      <Label htmlFor="student-confirm-password">
+                        Confirm Password
+                      </Label>
                       <Input
                         id="student-confirm-password"
                         type="password"
@@ -480,14 +602,17 @@ export default function StudentProfileLivePage() {
                         autoComplete="new-password"
                         value={passwordForm.confirmPassword}
                         onChange={(event) =>
-                          setPasswordForm((current) => ({ ...current, confirmPassword: event.target.value }))
+                          setPasswordForm((current) => ({
+                            ...current,
+                            confirmPassword: event.target.value,
+                          }))
                         }
                         minLength={6}
                         required
                       />
                     </div>
                   </div>
-                  <DialogFooter>
+                  <DialogFooter className="sticky bottom-0 border-t bg-background px-0 pt-4">
                     <Button
                       type="button"
                       variant="outline"

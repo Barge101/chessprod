@@ -55,6 +55,12 @@ public class UserController {
         return "Student deleted successfully";
     }
 
+    @GetMapping("/student/batch")
+    public BatchResponse getMyBatch(Authentication authentication) {
+        User principal = (User) authentication.getPrincipal();
+        return authService.getBatchForStudent(principal.getUsername());
+    }
+
     @PostMapping("/admin/coaches")
     public UserProfileResponse createCoachByAdmin(@Valid @RequestBody CreateCoachRequest request) {
         return authService.createCoachByAdmin(request);

@@ -258,7 +258,9 @@ export interface ManagedStudentPaymentsOverview {
   pendingInPaise: number;
   batches: ManagedStudentPaymentBatch[];
 }
-
+export async function fetchMyBatch() {
+  return authenticatedRequest<BatchResponse>("/api/student/batch");
+}
 export interface AttendanceStudent {
   studentId: number;
   firstName: string;
@@ -627,18 +629,28 @@ export async function fetchStudentPayments() {
 }
 
 export async function fetchAdminManagedStudentPayments() {
-  return authenticatedRequest<ManagedStudentPaymentsOverview>("/api/student/payments/admin/overview");
+  return authenticatedRequest<ManagedStudentPaymentsOverview>(
+    "/api/student/payments/admin/overview",
+  );
 }
 
 export async function fetchCoachManagedStudentPayments() {
-  return authenticatedRequest<ManagedStudentPaymentsOverview>("/api/student/payments/coach/overview");
+  return authenticatedRequest<ManagedStudentPaymentsOverview>(
+    "/api/student/payments/coach/overview",
+  );
 }
 
-export async function markStudentPaymentPaidByAdmin(paymentId: number, comment: string) {
-  return authenticatedRequest<StudentPaymentItem>(`/api/student/payments/admin/${paymentId}/mark-paid`, {
-    method: "PATCH",
-    body: JSON.stringify({ comment }),
-  });
+export async function markStudentPaymentPaidByAdmin(
+  paymentId: number,
+  comment: string,
+) {
+  return authenticatedRequest<StudentPaymentItem>(
+    `/api/student/payments/admin/${paymentId}/mark-paid`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ comment }),
+    },
+  );
 }
 
 export async function fetchCoachAttendance(

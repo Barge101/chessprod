@@ -364,7 +364,8 @@ public class AuthService {
 
         return userRepository.findAllByRoleOrderByFirstNameAscLastNameAsc(Role.STUDENT).stream()
                 .filter(student -> student.getBatch() == null
-                        || (student.getBatch().getCoach() != null && student.getBatch().getCoach().getId().equals(coach.getId())))
+                        || (student.getBatch().getCoach() != null
+                                && student.getBatch().getCoach().getId().equals(coach.getId())))
                 .map(this::buildUserProfile)
                 .toList();
     }
@@ -577,9 +578,12 @@ public class AuthService {
                 .chessComProfile(buildChessComProfile(user))
                 .batchId(user.getBatch() != null ? user.getBatch().getId() : null)
                 .batchName(user.getBatch() != null ? user.getBatch().getName() : null)
-                .coachId(user.getBatch() != null && user.getBatch().getCoach() != null ? user.getBatch().getCoach().getId() : null)
+                .coachId(user.getBatch() != null && user.getBatch().getCoach() != null
+                        ? user.getBatch().getCoach().getId()
+                        : null)
                 .coachName(user.getBatch() != null && user.getBatch().getCoach() != null
-                        ? (user.getBatch().getCoach().getFirstName() + " " + user.getBatch().getCoach().getLastName()).trim()
+                        ? (user.getBatch().getCoach().getFirstName() + " " + user.getBatch().getCoach().getLastName())
+                                .trim()
                         : null)
                 .build();
     }
@@ -682,7 +686,8 @@ public class AuthService {
     }
 
     private BatchResponse buildBatchResponse(Batch batch) {
-        List<BatchStudentResponse> students = userRepository.findAllByBatchIdOrderByFirstNameAscLastNameAsc(batch.getId()).stream()
+        List<BatchStudentResponse> students = userRepository
+                .findAllByBatchIdOrderByFirstNameAscLastNameAsc(batch.getId()).stream()
                 .map(student -> BatchStudentResponse.builder()
                         .id(student.getId())
                         .firstName(student.getFirstName())
@@ -745,14 +750,16 @@ public class AuthService {
 
             if (student.getBatch() != null) {
                 throw new IllegalArgumentException(
-                        "Student " + student.getFirstName() + " " + student.getLastName() + " is already assigned to a batch");
+                        "Student " + student.getFirstName() + " " + student.getLastName()
+                                + " is already assigned to a batch");
             }
         }
 
         return students;
     }
 
-    private List<User> getStudentsForExistingBatch(List<Long> studentIds, int studentLimit, BatchType batchType, Long batchId) {
+    private List<User> getStudentsForExistingBatch(List<Long> studentIds, int studentLimit, BatchType batchType,
+            Long batchId) {
         List<User> students = getStudentsForBatchAllowingBatch(studentIds, studentLimit, batchType, batchId);
         return students;
     }
@@ -791,6 +798,21 @@ public class AuthService {
         return buildBatchResponse(savedBatch);
     }
 
+    @Transactional(readOnly = true)
+    public BatchResponse getBatchForStudent(String studentEmail) {
+        User student = getUserByEmail(studentEmail);
+
+        if (student.getRole() != Role.STUDENT) {
+            throw new IllegalArgumentException("The current user is not a student");
+        }
+
+        if (student.getBatch() == null) {
+            throw new IllegalStateException("No batch has been assigned to this student");
+        }
+
+        return buildBatchResponse(student.getBatch());
+    }
+
     private BatchResponse updateBatchForCoach(
             Batch batch,
             String name,
@@ -814,7 +836,8 @@ public class AuthService {
         batch.setStudentLimit(studentLimit);
         batch.setMonthlyFeeInr(monthlyFeeInr);
 
-        Set<Long> requestedStudentIds = requestedStudents.stream().map(User::getId).collect(java.util.stream.Collectors.toSet());
+        Set<Long> requestedStudentIds = requestedStudents.stream().map(User::getId)
+                .collect(java.util.stream.Collectors.toSet());
 
         for (User currentStudent : currentStudents) {
             if (!requestedStudentIds.contains(currentStudent.getId())) {
@@ -839,12 +862,15 @@ public class AuthService {
     }
 
     private void ensureCoachCanManageStudent(User coach, User student) {
-        if (student.getBatch() != null && (student.getBatch().getCoach() == null || !student.getBatch().getCoach().getId().equals(coach.getId()))) {
-            throw new IllegalStateException("You can only manage students assigned to your batches or unassigned students");
+        if (student.getBatch() != null && (student.getBatch().getCoach() == null
+                || !student.getBatch().getCoach().getId().equals(coach.getId()))) {
+            throw new IllegalStateException(
+                    "You can only manage students assigned to your batches or unassigned students");
         }
     }
 
-    private List<User> getStudentsForBatchAllowingBatch(List<Long> studentIds, int studentLimit, BatchType batchType, Long allowedBatchId) {
+    private List<User> getStudentsForBatchAllowingBatch(List<Long> studentIds, int studentLimit, BatchType batchType,
+            Long allowedBatchId) {
         List<Long> requestedStudentIds = studentIds != null ? studentIds : List.of();
         Set<Long> uniqueStudentIds = new LinkedHashSet<>(requestedStudentIds);
         if (uniqueStudentIds.size() != requestedStudentIds.size()) {
@@ -871,7 +897,8 @@ public class AuthService {
 
             if (student.getBatch() != null && !student.getBatch().getId().equals(allowedBatchId)) {
                 throw new IllegalArgumentException(
-                        "Student " + student.getFirstName() + " " + student.getLastName() + " is already assigned to a batch");
+                        "Student " + student.getFirstName() + " " + student.getLastName()
+                                + " is already assigned to a batch");
             }
         }
 
