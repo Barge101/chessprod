@@ -1,6 +1,9 @@
+import { valueOrNA } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+import { ChessComProfileCard, ChessComProgress } from "@/components/ChessComDetails";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ExternalLink, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { ArrowLeft, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import {
   AlertDialog,
@@ -30,6 +33,7 @@ import {
   deleteBatch,
   deleteCoachBatch,
   fetchCoach,
+  fetchCoachChessComStats,
   fetchAllBatches,
   fetchCoachBatches,
   fetchCoachStudents,
@@ -245,22 +249,6 @@ function normalizeBatch(batch: BatchResponse): BatchResponse {
   };
 }
 
-function formatChessComDate(value: number | null | undefined) {
-  if (!value) {
-    return "NA";
-  }
-
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(new Date(value * 1000));
-}
-
-function valueOrNA(value: string | number | null | undefined) {
-  return value === null || value === undefined || value === "" ? "NA" : value;
-}
-
 function mapCoachToForm(coach: UserProfileResponse): CoachFormState {
   return {
     firstName: coach.firstName,
@@ -271,6 +259,16 @@ function mapCoachToForm(coach: UserProfileResponse): CoachFormState {
     address: coach.address ?? "",
     chessComUsername: coach.chessComProfile?.username ?? "",
   };
+}
+
+function CoachProgress({ coachId, username }: { coachId: number; username: string }) {
+  const { data, isLoading } = useQuery({
+    queryKey: ["coach-chess-com-stats", coachId, username],
+    queryFn: () => fetchCoachChessComStats(coachId),
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  return <ChessComProgress stats={data} statsLoading={isLoading} />;
 }
 
 export default function BatchesPage() {
@@ -993,87 +991,16 @@ export default function BatchesPage() {
                     {visibleBatches.reduce((total, batch) => total + batch.studentCount, 0)}
                   </span>
                 </div>
-                <div className="flex items-center justify-between gap-4">
-                  <span className="text-muted-foreground">Status</span>
-                  <Badge variant="secondary" className="border-0 bg-success/10 text-success">
-                    {selectedCoach.status || "ACTIVE"}
-                  </Badge>
-                </div>
               </CardContent>
             </Card>
 
-            <Card className="card-shadow">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base">Chess.com Profile</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {selectedCoach.chessComProfile ? (
-                  <div className="grid gap-5 md:grid-cols-[auto_1fr]">
-                    {selectedCoach.chessComProfile.avatar ? (
-                      <img
-                        src={selectedCoach.chessComProfile.avatar}
-                        alt=""
-                        className="h-24 w-24 rounded-md object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-24 w-24 items-center justify-center rounded-md bg-secondary text-lg font-semibold">
-                        {selectedCoach.chessComProfile.username.slice(0, 2).toUpperCase()}
-                      </div>
-                    )}
-                    <div className="space-y-3">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="text-xl font-semibold">
-                            {selectedCoach.chessComProfile.title
-                              ? `${selectedCoach.chessComProfile.title} ${selectedCoach.chessComProfile.username}`
-                              : selectedCoach.chessComProfile.username}
-                          </h2>
-                          {selectedCoach.chessComProfile.url ? (
-                            <a
-                              href={selectedCoach.chessComProfile.url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-muted-foreground hover:text-primary"
-                              aria-label={`Open ${selectedCoach.chessComProfile.username} on Chess.com`}
-                            >
-                              <ExternalLink className="h-4 w-4" />
-                            </a>
-                          ) : null}
-                        </div>
-                        <p className="text-sm text-muted-foreground">
-                          {valueOrNA(selectedCoach.chessComProfile.name)}
-                        </p>
-                      </div>
-
-                      <div className="grid gap-3 sm:grid-cols-2 text-sm">
-                        <div className="flex items-center justify-between gap-4">
-                          <span className="text-muted-foreground">League</span>
-                          <span className="font-medium text-right">{valueOrNA(selectedCoach.chessComProfile.league)}</span>
-                        </div>
-                        <div className="flex items-center justify-between gap-4">
-                          <span className="text-muted-foreground">Followers</span>
-                          <span className="font-medium text-right">{selectedCoach.chessComProfile.followers ?? 0}</span>
-                        </div>
-                        <div className="flex items-center justify-between gap-4">
-                          <span className="text-muted-foreground">Location</span>
-                          <span className="font-medium text-right">{valueOrNA(selectedCoach.chessComProfile.location)}</span>
-                        </div>
-                        <div className="flex items-center justify-between gap-4">
-                          <span className="text-muted-foreground">Last Online</span>
-                          <span className="font-medium text-right">
-                            {formatChessComDate(selectedCoach.chessComProfile.lastOnlineAt)}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground">No Chess.com profile is linked yet.</p>
-                )}
-              </CardContent>
-            </Card>
+            <ChessComProfileCard className="card-shadow" chessProfile={selectedCoach.chessComProfile} />
           </div>
         ) : null}
+
+        {isAdmin && selectedCoach && selectedCoach.id === selectedCoachId && selectedCoach.chessComProfile?.username && (
+          <CoachProgress coachId={selectedCoach.id} username={selectedCoach.chessComProfile.username} />
+        )}
 
         {selectedCoachId && canManageBatches ? (
           <div className="flex justify-end">

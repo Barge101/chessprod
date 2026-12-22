@@ -503,6 +503,12 @@ export async function fetchAllCoaches() {
   return authenticatedRequest<UserProfileResponse[]>("/api/admin/coaches");
 }
 
+export async function fetchCoachChessComStats(coachId: number) {
+  return authenticatedRequest<ChessComStatsResponse>(
+    `/api/admin/coaches/${coachId}/chess-com/stats`,
+  );
+}
+
 export async function fetchCoach(coachId: number) {
   return authenticatedRequest<UserProfileResponse>(
     `/api/admin/coaches/${coachId}`,

@@ -71,6 +71,11 @@ public class UserController {
         return authService.getCoachByAdmin(coachId);
     }
 
+    @GetMapping("/admin/coaches/{coachId}/chess-com/stats")
+    public ChessComStatsResponse getCoachChessComStatsByAdmin(@PathVariable Long coachId) {
+        return authService.getCoachChessComStatsByAdmin(coachId);
+    }
+
     @PatchMapping("/admin/coaches/{coachId}")
     public UserProfileResponse updateCoachByAdmin(
             @PathVariable Long coachId,

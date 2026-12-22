@@ -219,14 +219,18 @@ export default function PaymentsPage() {
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-semibold">Payments</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Track student fee collections and coach payouts</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {isCoach ? "Track student fee collections and coach payouts" : "Track student fee collections"}
+          </p>
         </div>
 
         <Tabs defaultValue="students" className="space-y-6">
-          <TabsList className="justify-start">
-            <TabsTrigger value="students">Students</TabsTrigger>
-            <TabsTrigger value="coaches">Coaches</TabsTrigger>
-          </TabsList>
+          {isCoach && (
+            <TabsList className="justify-start">
+              <TabsTrigger value="students">Students</TabsTrigger>
+              <TabsTrigger value="coaches">Coaches</TabsTrigger>
+            </TabsList>
+          )}
 
           <TabsContent value="students" className="space-y-6">
             {isAdmin && (
@@ -332,7 +336,7 @@ export default function PaymentsPage() {
             )}
           </TabsContent>
 
-          <TabsContent value="coaches" className="space-y-6">
+          {isCoach && <TabsContent value="coaches" className="space-y-6">
             <SummaryCards cards={coachSummaryCards} />
 
             <Card className="card-shadow">
@@ -375,7 +379,7 @@ export default function PaymentsPage() {
                 </Table>
               </CardContent>
             </Card>
-          </TabsContent>
+          </TabsContent>}
         </Tabs>
 
         {isAdmin && <Dialog open={qrOpen} onOpenChange={setQrOpen}>

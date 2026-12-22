@@ -2,7 +2,6 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { ExternalLink, Plus, Search } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -358,7 +357,6 @@ export default function CoachesPage() {
                     <TableHead>WhatsApp Number</TableHead>
                     <TableHead>Alternate Mobile Number</TableHead>
                     <TableHead>Address</TableHead>
-                    <TableHead>Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -426,11 +424,6 @@ export default function CoachesPage() {
                       <TableCell>{coach.phoneNumber || "NA"}</TableCell>
                       <TableCell>{coach.alternatePhoneNumber || "NA"}</TableCell>
                       <TableCell className="max-w-xs truncate">{coach.address || "NA"}</TableCell>
-                      <TableCell>
-                        <Badge variant="secondary" className="border-0 bg-success/10 text-success">
-                          {coach.status || "ACTIVE"}
-                        </Badge>
-                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

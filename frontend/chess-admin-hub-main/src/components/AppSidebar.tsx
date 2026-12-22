@@ -6,8 +6,6 @@ import {
   ClipboardCheck,
   CreditCard,
   MessageSquare,
-  BarChart3,
-  Settings,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { getStoredUser } from "@/lib/auth";
@@ -35,9 +33,6 @@ const coachMenuItems = [
   { title: "Batches", url: "/batches", icon: Layers },
   { title: "Students", url: "/students", icon: GraduationCap },
   { title: "Attendance", url: "/attendance", icon: ClipboardCheck },
-  { title: "Payments", url: "/payments", icon: CreditCard },
-  { title: "Reports", url: "/reports", icon: BarChart3 },
-  { title: "Settings", url: "/settings", icon: Settings },
 ];
 
 export function AppSidebar() {

@@ -1,7 +1,6 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { ExternalLink, Plus, Search } from "lucide-react";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -401,7 +400,6 @@ export default function StudentsPage() {
                     <TableHead>WhatsApp Number</TableHead>
                     <TableHead>Parent Contact</TableHead>
                     <TableHead>Address</TableHead>
-                    <TableHead>Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -470,11 +468,6 @@ export default function StudentsPage() {
                         </div>
                       </TableCell>
                       <TableCell className="max-w-xs truncate">{student.address || "NA"}</TableCell>
-                      <TableCell>
-                        <Badge variant="secondary" className="border-0 bg-success/10 text-success">
-                          {student.status || "ACTIVE"}
-                        </Badge>
-                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

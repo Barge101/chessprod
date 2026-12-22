@@ -171,9 +171,14 @@ public class AuthService {
     }
 
     @Transactional(readOnly = true)
+    public ChessComStatsResponse getCoachChessComStatsByAdmin(Long coachId) {
+        return getChessComStats(getCoachById(coachId));
+    }
+
+    @Transactional(readOnly = true)
     public ChessComStatsResponse getStudentChessComStatsByAdmin(Long studentId) {
         User student = getStudentById(studentId);
-        return getStudentChessComStats(student);
+        return getChessComStats(student);
     }
 
     @Transactional(readOnly = true)
@@ -185,7 +190,7 @@ public class AuthService {
 
         User student = getStudentById(studentId);
         ensureCoachCanManageStudent(coach, student);
-        return getStudentChessComStats(student);
+        return getChessComStats(student);
     }
 
     public UserProfileResponse updateStudentByCoach(String coachEmail, Long studentId, UpdateStudentRequest request) {
@@ -616,12 +621,12 @@ public class AuthService {
         return profile;
     }
 
-    private ChessComStatsResponse getStudentChessComStats(User student) {
-        if (student.getChessComUsername() == null || student.getChessComUsername().isBlank()) {
-            throw new IllegalArgumentException("This student does not have a Chess.com username.");
+    private ChessComStatsResponse getChessComStats(User user) {
+        if (user.getChessComUsername() == null || user.getChessComUsername().isBlank()) {
+            throw new IllegalArgumentException("This user does not have a Chess.com username.");
         }
 
-        return chessComService.fetchStats(student.getChessComUsername());
+        return chessComService.fetchStats(user.getChessComUsername());
     }
 
     private void applyChessComProfile(User user, ChessComProfile profile) {
