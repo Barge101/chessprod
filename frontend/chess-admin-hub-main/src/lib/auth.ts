@@ -364,7 +364,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
     headers: {
-      ...(init?.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
+      ...(init?.body instanceof FormData
+        ? {}
+        : { "Content-Type": "application/json" }),
       ...(init?.headers ?? {}),
     },
   });
@@ -735,25 +737,39 @@ function proofPath(row: ManagedStudentPaymentRow) {
 }
 
 export function paymentImage(row?: ManagedStudentPaymentRow) {
-  return authenticatedRequest<Blob | undefined>(row ? proofPath(row) : `${paymentsPath}/qr`);
+  return authenticatedRequest<Blob | undefined>(
+    row ? proofPath(row) : `${paymentsPath}/qr`,
+  );
 }
 
 export function uploadPaymentImage(file: File, paymentId?: number) {
   const body = new FormData();
   body.append("image", file);
   const path = paymentId === undefined ? "admin/qr" : `${paymentId}/proof`;
-  return authenticatedRequest<void | StudentPaymentItem>(`${paymentsPath}/${path}`, { method: "POST", body });
+  return authenticatedRequest<void | StudentPaymentItem>(
+    `${paymentsPath}/${path}`,
+    { method: "POST", body },
+  );
 }
 
 export function fetchReviews() {
-  return authenticatedRequest<ManagedStudentPaymentRow[]>(`${paymentsPath}/admin/reviews`);
+  return authenticatedRequest<ManagedStudentPaymentRow[]>(
+    `${paymentsPath}/admin/reviews`,
+  );
 }
 
-export function reviewPayment(row: ManagedStudentPaymentRow, approve: boolean, comment: string) {
-  return authenticatedRequest<StudentPaymentItem>(`${proofPath(row)}?approve=${approve}`, {
-    method: "PATCH",
-    body: JSON.stringify({ comment }),
-  });
+export function reviewPayment(
+  row: ManagedStudentPaymentRow,
+  approve: boolean,
+  comment: string,
+) {
+  return authenticatedRequest<StudentPaymentItem>(
+    `${proofPath(row)}?approve=${approve}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ comment }),
+    },
+  );
 }
 
 export async function createEnquiry(payload: CreateEnquiryPayload) {
@@ -767,7 +783,10 @@ export async function fetchAllEnquiries() {
   return authenticatedRequest<EnquiryResponse[]>("/api/admin/enquiries");
 }
 
-export async function updateEnquiryStatus(enquiryId: number, status: EnquiryStatus) {
+export async function updateEnquiryStatus(
+  enquiryId: number,
+  status: EnquiryStatus,
+) {
   return authenticatedRequest<EnquiryResponse>(
     `/api/admin/enquiries/${enquiryId}/status`,
     {
@@ -779,4 +798,27 @@ export async function updateEnquiryStatus(enquiryId: number, status: EnquiryStat
 
 export function getApiBaseUrl() {
   return API_BASE_URL;
+}
+
+export interface AdminDashboardMetric {
+  month: string;
+  newStudents: number;
+  revenueInPaise: number;
+  attendanceRate: number;
+}
+
+export interface AdminDashboardResponse {
+  totalStudents: number;
+  activeStudents: number;
+  batchCount: number;
+  coachCount: number;
+  paidThisMonthInPaise: number;
+  pendingPaymentCount: number;
+  pendingPaymentAmountInPaise: number;
+  openEnquiryCount: number;
+  monthlyMetrics: AdminDashboardMetric[];
+}
+
+export async function fetchAdminDashboard() {
+  return authenticatedRequest<AdminDashboardResponse>("/api/admin/dashboard");
 }

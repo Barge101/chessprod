@@ -13,4 +13,6 @@ public interface BatchRepository extends JpaRepository<Batch, Long> {
     List<Batch> findAllByOrderByNameAsc();
 
     List<Batch> findAllByCoachIdOrderByNameAsc(Long coachId);
+
+    long count();
 }

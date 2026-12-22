@@ -21,4 +21,15 @@ public interface UserRepository extends JpaRepository<User, Long> {
     List<User> findAllByBatchIdOrderByFirstNameAscLastNameAsc(Long batchId);
 
     List<User> findAllByBatchId(Long batchId);
+
+    long countByRole(com.chessprod.backend.entity.Role role);
+
+    long countByRoleAndEnabledTrueAndStatus(
+            com.chessprod.backend.entity.Role role,
+            String status);
+
+    long countByRoleAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(
+            com.chessprod.backend.entity.Role role,
+            java.time.LocalDateTime from,
+            java.time.LocalDateTime to);
 }

@@ -25,4 +25,12 @@ public interface AttendanceRecordRepository extends JpaRepository<AttendanceReco
     long countByStudentId(Long studentId);
 
     long countByStudentIdAndPresent(Long studentId, boolean present);
+
+    long countByAttendanceDateGreaterThanEqualAndAttendanceDateLessThan(
+            LocalDate from,
+            LocalDate to);
+
+    long countByAttendanceDateGreaterThanEqualAndAttendanceDateLessThanAndPresentTrue(
+            LocalDate from,
+            LocalDate to);
 }
