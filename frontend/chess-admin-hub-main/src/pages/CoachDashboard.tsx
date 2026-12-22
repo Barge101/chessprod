@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { Users, Layers, CheckCircle2, Clock3 } from "lucide-react";
 
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -32,6 +31,7 @@ function formatRupees(amountInPaise: number) {
 
 export default function CoachDashboard() {
   const [batches, setBatches] = useState<BatchResponse[]>([]);
+  const [feeBatch, setFeeBatch] = useState("all");
   const [paymentOverview, setPaymentOverview] =
     useState<ManagedStudentPaymentsOverview | null>(null);
   const [loading, setLoading] = useState(true);
@@ -69,12 +69,20 @@ export default function CoachDashboard() {
     batches.flatMap((batch) => batch.students.map((student) => student.id)),
   ).size;
 
-  const payments = (paymentOverview?.batches ?? []).flatMap((batch) =>
-    batch.payments.map((payment) => ({
-      ...payment,
-      batchName: batch.batchName,
-    })),
+  const feeBatches = [...batches].sort((a, b) =>
+    a.name.localeCompare(b.name, "en", { numeric: true, sensitivity: "base" }),
   );
+  const paymentsByBatch = new Map(
+    paymentOverview?.batches.map((batch) => [batch.batchId, batch.payments]),
+  );
+  const payments = feeBatches
+    .filter((batch) => feeBatch === "all" || String(batch.id) === feeBatch)
+    .flatMap((batch) =>
+      (paymentsByBatch.get(batch.id) ?? []).map((payment) => ({
+        ...payment,
+        batchName: batch.name,
+      })),
+    );
 
   const paidCount = payments.filter(
     (payment) => payment.status === "PAID",
@@ -82,6 +90,7 @@ export default function CoachDashboard() {
   const pendingCount = payments.filter(
     (payment) => payment.status === "PENDING",
   ).length;
+  const reviewCount = payments.filter((payment) => payment.status === "IN_REVIEW").length;
 
   return (
     <DashboardLayout>
@@ -126,13 +135,29 @@ export default function CoachDashboard() {
               <p className="text-sm text-muted-foreground">
                 {paymentOverview?.monthKey ?? "Loading month…"} · {paidCount}{" "}
                 paid · {pendingCount} pending
+                {reviewCount > 0 && ` · ${reviewCount} awaiting confirmation`}
               </p>
             </div>
           </div>
 
           <Card className="card-shadow">
-            <CardHeader>
+            <CardHeader className="flex-row flex-wrap items-center gap-3 space-y-0">
               <CardTitle className="text-base">Student fee status</CardTitle>
+              {feeBatches.length > 1 && (
+                <Select value={feeBatch} onValueChange={setFeeBatch}>
+                  <SelectTrigger className="h-9 w-full sm:w-52" aria-label="Filter student fees by batch">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All batches</SelectItem>
+                    {feeBatches.map((batch) => (
+                      <SelectItem key={batch.id} value={String(batch.id)}>
+                        {batch.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
             </CardHeader>
             <CardContent>
               {loading ? (
@@ -141,7 +166,9 @@ export default function CoachDashboard() {
                 </p>
               ) : payments.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  No payment records are available for this month.
+                  {feeBatch === "all"
+                    ? "No payment records are available for this month."
+                    : "No payment records for this batch this month."}
                 </p>
               ) : (
                 <div className="overflow-x-auto">

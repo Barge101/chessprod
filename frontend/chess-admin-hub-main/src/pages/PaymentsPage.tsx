@@ -6,9 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CheckCircle } from "lucide-react";
+import { Check, CheckCircle, ChevronDown } from "lucide-react";
 import { toast } from "@/components/ui/sonner";
 import {
   fetchAdminManagedStudentPayments,
@@ -17,7 +19,6 @@ import {
   fetchCoachManagedStudentPayments,
   getStoredUser,
   markStudentPaymentPaidByAdmin,
-  type ManagedStudentPaymentBatch,
   type ManagedStudentPaymentRow,
   type ManagedStudentPaymentsOverview,
 } from "@/lib/auth";
@@ -117,11 +118,22 @@ function SummaryCards({
   );
 }
 
+function BatchLabel({ batchName, coachName }: { batchName: string; coachName: string }) {
+  return (
+    <span className="min-w-0 flex-1 text-left">
+      <span className="block truncate text-sm font-semibold">{batchName}</span>
+      <span className="block truncate text-xs text-muted-foreground">Coach: {coachName}</span>
+    </span>
+  );
+}
+
 export default function PaymentsPage() {
   const user = getStoredUser();
   const isAdmin = user?.role === "ADMIN";
   const isCoach = user?.role === "COACH";
   const [studentPayments, setStudentPayments] = useState<ManagedStudentPaymentsOverview | null>(null);
+  const [batchId, setBatchId] = useState("");
+  const [batchPickerOpen, setBatchPickerOpen] = useState(false);
   const [loadingStudents, setLoadingStudents] = useState(true);
   const [markingPaymentId, setMarkingPaymentId] = useState<number | null>(null);
   const [selectedPayment, setSelectedPayment] = useState<ManagedStudentPaymentRow | null>(null);
@@ -131,11 +143,23 @@ export default function PaymentsPage() {
   const [proofLoaded, setProofLoaded] = useState(false);
   const reviewing = selectedPayment?.status === "IN_REVIEW";
   const [paymentComment, setPaymentComment] = useState("");
+  const batches = studentPayments?.batches ?? [];
+  const visibleBatches = isAdmin ? batches.filter((batch) => String(batch.batchId) === batchId) : batches;
 
   const loadStudentPayments = useCallback(async () => {
     const request = isCoach ? fetchCoachManagedStudentPayments : fetchAdminManagedStudentPayments;
     const [response, queue] = await Promise.all([request(), isAdmin ? fetchReviews() : Promise.resolve([])]);
     setReviews(queue);
+    if (isAdmin) {
+      const sorted = [...response.batches].sort((a, b) =>
+        a.batchName.localeCompare(b.batchName, "en", { numeric: true, sensitivity: "base" }),
+      );
+      const first = sorted.find((batch) => batch.payments.length > 0) ?? sorted[0];
+      setBatchId((current) => sorted.some((batch) => String(batch.batchId) === current)
+        ? current : String(first?.batchId ?? ""));
+      setStudentPayments({ ...response, batches: sorted });
+      return;
+    }
     setStudentPayments(response);
   }, [isAdmin, isCoach]);
 
@@ -257,12 +281,51 @@ export default function PaymentsPage() {
             )}
             <SummaryCards cards={studentSummaryCards} />
 
+            {isAdmin && batches.length > 0 && (
+              <div className="flex flex-wrap items-center gap-3">
+                <label htmlFor="payment-batch" className="text-sm font-medium">Batch</label>
+                <Popover open={batchPickerOpen} onOpenChange={setBatchPickerOpen}>
+                  <PopoverTrigger asChild>
+                    <Button id="payment-batch" variant="outline" className="h-auto w-full justify-between bg-card py-2 font-normal sm:w-96">
+                      {visibleBatches[0] ? <BatchLabel {...visibleBatches[0]} /> : "Select a batch"}
+                      <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] p-0">
+                    <Command filter={(_, search, keywords) => {
+                      const names = (keywords ?? []).join(" ").toLowerCase();
+                      return search.trim().toLowerCase().split(/\s+/).every((term) => names.includes(term)) ? 1 : 0;
+                    }}>
+                      <CommandInput aria-label="Search by batch or coach name" placeholder="Search by batch or coach name..." />
+                      <CommandList className="max-h-64 p-1">
+                        <CommandEmpty>No matching batches.</CommandEmpty>
+                        {batches.map((batch) => (
+                          <CommandItem
+                            key={batch.batchId}
+                            value={String(batch.batchId)}
+                            keywords={[batch.batchName, batch.coachName]}
+                            onSelect={(id) => {
+                              setBatchId(id);
+                              setBatchPickerOpen(false);
+                            }}
+                          >
+                            <BatchLabel {...batch} />
+                            {String(batch.batchId) === batchId && <Check className="ml-2 h-4 w-4" />}
+                          </CommandItem>
+                        ))}
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+              </div>
+            )}
+
             {loadingStudents ? (
               <Card className="card-shadow">
                 <CardContent className="p-5 text-sm text-muted-foreground">Loading student payments...</CardContent>
               </Card>
-            ) : studentPayments && studentPayments.batches.length > 0 ? (
-              studentPayments.batches.map((batch: ManagedStudentPaymentBatch) => (
+            ) : visibleBatches.length > 0 ? (
+              visibleBatches.map((batch) => (
                 <Card key={batch.batchId} className="card-shadow">
                   <CardContent className="space-y-4 p-0">
                     <div className="flex flex-col gap-2 border-b px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -288,6 +351,13 @@ export default function PaymentsPage() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
+                        {batch.payments.length === 0 && (
+                          <TableRow>
+                            <TableCell colSpan={7} className="py-6 text-center text-muted-foreground">
+                              No payment records for this batch this month.
+                            </TableCell>
+                          </TableRow>
+                        )}
                         {batch.payments.map((payment) => (
                           <TableRow key={payment.paymentId}>
                             <TableCell className="font-medium">{payment.studentName}</TableCell>

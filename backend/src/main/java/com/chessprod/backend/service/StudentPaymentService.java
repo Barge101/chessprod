@@ -48,7 +48,7 @@ public class StudentPaymentService {
     private final PaymentImageRepository images;
 
     public ManagedStudentPaymentsOverviewResponse getManagedStudentPaymentsOverviewForAdmin() {
-        return buildManagedStudentPaymentsOverview(batchRepository.findAllByOrderByNameAsc());
+        return buildManagedStudentPaymentsOverview(batchRepository.findAllByOrderByNameAsc(), true);
     }
 
     public ManagedStudentPaymentsOverviewResponse getManagedStudentPaymentsOverviewForCoach(String email) {
@@ -57,7 +57,7 @@ public class StudentPaymentService {
             throw new IllegalStateException("Only coach accounts can access coach student payments");
         }
 
-        return buildManagedStudentPaymentsOverview(batchRepository.findAllByCoachIdOrderByNameAsc(coach.getId()));
+        return buildManagedStudentPaymentsOverview(batchRepository.findAllByCoachIdOrderByNameAsc(coach.getId()), false);
     }
 
     public StudentPaymentOverviewResponse getStudentPaymentOverview(String email) {
@@ -190,7 +190,7 @@ public class StudentPaymentService {
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
     }
 
-    private ManagedStudentPaymentsOverviewResponse buildManagedStudentPaymentsOverview(List<Batch> batches) {
+    private ManagedStudentPaymentsOverviewResponse buildManagedStudentPaymentsOverview(List<Batch> batches, boolean includeEmptyBatches) {
         YearMonth currentMonth = YearMonth.now();
         String monthKey = currentMonth.toString();
         int totalCollectedInPaise = 0;
@@ -224,7 +224,7 @@ public class StudentPaymentService {
                             .payments(rows)
                             .build();
                 })
-                .filter(batch -> !batch.payments().isEmpty())
+                .filter(batch -> includeEmptyBatches || !batch.payments().isEmpty())
                 .toList();
 
         for (ManagedStudentPaymentBatchResponse batch : batchResponses) {
