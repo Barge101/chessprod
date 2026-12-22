@@ -128,9 +128,6 @@ export default function CoachDashboard() {
                 paid · {pendingCount} pending
               </p>
             </div>
-            <Button asChild variant="outline">
-              <Link to="/payments">Manage payments</Link>
-            </Button>
           </div>
 
           <Card className="card-shadow">
