@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2 } from "lucide-react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "@/components/ui/sonner";
@@ -38,7 +36,7 @@ export default function EnquiriesPage() {
     try {
       const updated = await updateEnquiryStatus(id, status);
       setEnquiries((current) => current.map((item) => item.id === id ? updated : item));
-      toast.success("Enquiry marked as contacted.");
+      toast.success("Enquiry status updated.");
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unable to update enquiry.";
       toast.error(message);
@@ -67,6 +65,8 @@ export default function EnquiriesPage() {
                 <TableRow>
                   <TableHead>Name</TableHead>
                   <TableHead>Phone</TableHead>
+                  <TableHead>Age</TableHead>
+                  <TableHead>Address</TableHead>
                   <TableHead>Message</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Date</TableHead>
@@ -78,21 +78,27 @@ export default function EnquiriesPage() {
                   <TableRow key={enquiry.id}>
                     <TableCell className="font-medium">{enquiry.studentName}</TableCell>
                     <TableCell className="text-muted-foreground">{enquiry.whatsappNumber}</TableCell>
+                    <TableCell className="text-muted-foreground">{enquiry.age ?? "-"}</TableCell>
+                    <TableCell className="max-w-[180px] truncate text-muted-foreground">{enquiry.address || "-"}</TableCell>
                     <TableCell className="max-w-xs truncate text-muted-foreground">{enquiry.message}</TableCell>
                     <TableCell>
-                      <Badge variant="secondary">{enquiry.status}</Badge>
+                      <Badge variant="secondary">{enquiry.status.replace("_", " ")}</Badge>
                     </TableCell>
                     <TableCell className="text-muted-foreground">
                       {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(enquiry.createdAt))}
                     </TableCell>
                     <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        {enquiry.status === "NEW" && (
-                          <Button size="sm" variant="outline" onClick={() => updateStatus(enquiry.id, "CONTACTED")}>
-                            <CheckCircle2 className="mr-1 h-3.5 w-3.5" /> Mark Contacted
-                          </Button>
-                        )}
-                      </div>
+                      <select
+                        value={enquiry.status}
+                        onChange={(event) => updateStatus(enquiry.id, event.target.value as EnquiryStatus)}
+                        className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+                        aria-label={`Update status for ${enquiry.studentName}`}
+                      >
+                        <option value="NEW">New</option>
+                        <option value="IN_PROGRESS">In Progress</option>
+                        <option value="ENROLLED">Enrolled</option>
+                        <option value="REJECTED">Rejected</option>
+                      </select>
                     </TableCell>
                   </TableRow>
                 ))}

@@ -11,6 +11,8 @@ public record EnquiryResponse(
         Long id,
         String studentName,
         String whatsappNumber,
+        Integer age,
+        String address,
         String message,
         EnquiryStatus status,
         LocalDateTime createdAt,

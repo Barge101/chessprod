@@ -37,6 +37,12 @@ public class Enquiry {
     @Column(nullable = false, length = 20)
     private String whatsappNumber;
 
+    @Column(length = 3)
+    private Integer age;
+
+    @Column(length = 500)
+    private String address;
+
     @Column(nullable = false, length = 2000)
     private String message;
 

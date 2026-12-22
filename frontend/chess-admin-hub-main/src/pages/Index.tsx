@@ -91,6 +91,8 @@ export default function Index() {
   const [enquiry, setEnquiry] = useState({
     studentName: "",
     whatsappNumber: "",
+    age: "",
+    address: "",
     message: "",
   });
 
@@ -101,6 +103,8 @@ export default function Index() {
       "Chess Academy Enquiry",
       `Student name: ${enquiry.studentName}`,
       `WhatsApp number: ${enquiry.whatsappNumber}`,
+      `Age: ${enquiry.age}`,
+      `Address: ${enquiry.address}`,
       `Enquiry: ${enquiry.message}`,
     ].join("\n");
     const whatsappUrl = `https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
@@ -109,9 +113,11 @@ export default function Index() {
       await createEnquiry({
         studentName: enquiry.studentName.trim(),
         whatsappNumber: enquiry.whatsappNumber.trim(),
+        age: Number(enquiry.age),
+        address: enquiry.address.trim(),
         message: enquiry.message.trim(),
       });
-      setEnquiry({ studentName: "", whatsappNumber: "", message: "" });
+      setEnquiry({ studentName: "", whatsappNumber: "", age: "", address: "", message: "" });
       window.open(whatsappUrl, "_blank", "noopener,noreferrer");
       toast.success("Enquiry submitted successfully.");
     } catch (error) {
@@ -462,10 +468,11 @@ export default function Index() {
               </div>
             </div>
 
-            <div className="rounded-[2.5rem] bg-[#111] p-8 text-white shadow-2xl md:p-12">
+            <div className="rounded-[2.5rem] bg-[#111] p-6 text-white shadow-2xl md:p-8">
               <h3 className="font-['Playfair_Display'] text-3xl font-bold">Send an Enquiry</h3>
-              <form className="mt-8 space-y-6" onSubmit={handleEnquirySubmit}>
-                <div className="space-y-2">
+              <form className="mt-6 space-y-4" onSubmit={handleEnquirySubmit}>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
                   <label
                     htmlFor="studentName"
                     className="ml-1 text-[10px] font-black uppercase tracking-[0.24em] text-amber-300/70"
@@ -484,11 +491,11 @@ export default function Index() {
                       }))
                     }
                     placeholder="Your Name"
-                    className="h-14 w-full rounded-xl border border-white/10 bg-white/5 px-5 text-white outline-none transition focus:border-amber-400"
+                    className="h-12 w-full rounded-xl border border-white/10 bg-white/5 px-4 text-white outline-none transition focus:border-amber-400"
                   />
-                </div>
+                  </div>
 
-                <div className="space-y-2">
+                  <div className="space-y-2">
                   <label
                     htmlFor="whatsappNumber"
                     className="ml-1 text-[10px] font-black uppercase tracking-[0.24em] text-amber-300/70"
@@ -510,8 +517,59 @@ export default function Index() {
                       }))
                     }
                     placeholder="+91..."
-                    className="h-14 w-full rounded-xl border border-white/10 bg-white/5 px-5 text-white outline-none transition focus:border-amber-400"
+                    className="h-12 w-full rounded-xl border border-white/10 bg-white/5 px-4 text-white outline-none transition focus:border-amber-400"
                   />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label
+                      htmlFor="age"
+                      className="ml-1 text-[10px] font-black uppercase tracking-[0.24em] text-amber-300/70"
+                    >
+                      Age
+                    </label>
+                    <input
+                      id="age"
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={120}
+                      required
+                      value={enquiry.age}
+                      onChange={(event) =>
+                        setEnquiry((current) => ({
+                          ...current,
+                          age: event.target.value,
+                        }))
+                      }
+                      placeholder="Age"
+                      className="h-12 w-full rounded-xl border border-white/10 bg-white/5 px-4 text-white outline-none transition focus:border-amber-400"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label
+                      htmlFor="address"
+                      className="ml-1 text-[10px] font-black uppercase tracking-[0.24em] text-amber-300/70"
+                    >
+                      Address
+                    </label>
+                    <input
+                      id="address"
+                      type="text"
+                      required
+                      maxLength={500}
+                      value={enquiry.address}
+                      onChange={(event) =>
+                        setEnquiry((current) => ({
+                          ...current,
+                          address: event.target.value,
+                        }))
+                      }
+                      placeholder="Your address"
+                      className="h-12 w-full rounded-xl border border-white/10 bg-white/5 px-4 text-white outline-none transition focus:border-amber-400"
+                    />
+                  </div>
                 </div>
 
                 <div className="space-y-2">
@@ -524,7 +582,7 @@ export default function Index() {
                   <textarea
                     id="enquiryMessage"
                     required
-                    rows={4}
+                    rows={2}
                     value={enquiry.message}
                     onChange={(event) =>
                       setEnquiry((current) => ({

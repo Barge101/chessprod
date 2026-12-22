@@ -270,11 +270,13 @@ export interface AttendanceResponse {
   students: AttendanceStudent[];
 }
 
-export type EnquiryStatus = "NEW" | "CONTACTED" | "CONVERTED" | "CLOSED";
+export type EnquiryStatus = "NEW" | "IN_PROGRESS" | "ENROLLED" | "REJECTED";
 
 export interface CreateEnquiryPayload {
   studentName: string;
   whatsappNumber: string;
+  age: number;
+  address: string;
   message: string;
 }
 
@@ -282,6 +284,8 @@ export interface EnquiryResponse {
   id: number;
   studentName: string;
   whatsappNumber: string;
+  age: number | null;
+  address: string | null;
   message: string;
   status: EnquiryStatus;
   createdAt: string;

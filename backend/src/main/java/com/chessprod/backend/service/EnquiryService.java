@@ -22,6 +22,8 @@ public class EnquiryService {
         Enquiry enquiry = Enquiry.builder()
                 .studentName(request.studentName().trim())
                 .whatsappNumber(request.whatsappNumber().trim())
+                .age(request.age())
+                .address(request.address().trim())
                 .message(request.message().trim())
                 .status(EnquiryStatus.NEW)
                 .build();
@@ -47,8 +49,10 @@ public class EnquiryService {
                 .id(enquiry.getId())
                 .studentName(enquiry.getStudentName())
                 .whatsappNumber(enquiry.getWhatsappNumber())
+                .age(enquiry.getAge())
+                .address(enquiry.getAddress())
                 .message(enquiry.getMessage())
-                .status(enquiry.getStatus())
+                .status(enquiry.getStatus() == null ? EnquiryStatus.NEW : enquiry.getStatus().normalize())
                 .createdAt(enquiry.getCreatedAt())
                 .updatedAt(enquiry.getUpdatedAt())
                 .build();
