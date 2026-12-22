@@ -85,7 +85,7 @@ export default function StudentSchedulePage() {
                   <span>{batch.students.length} students enrolled</span>
                 </div>
 
-                <div>Fee: ₹{batch.monthlyFeeInr / 100} per month</div>
+                <div>Fee: ₹{batch.monthlyFeeInr} per month</div>
               </div>
             </CardContent>
           </Card>
