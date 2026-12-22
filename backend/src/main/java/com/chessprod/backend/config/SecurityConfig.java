@@ -42,7 +42,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/enquiries").permitAll()
                         .requestMatchers("/h2-console/**").permitAll()
-                        .requestMatchers(HttpMethod.PATCH, "/api/student/payments/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/student/payments/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/student/payments/coach/overview").hasAnyRole("ADMIN", "COACH")
                         .requestMatchers(HttpMethod.GET, "/api/coach/students/**").hasAnyRole("ADMIN", "COACH")
                         .requestMatchers(HttpMethod.POST, "/api/coach/students/**").hasAnyRole("ADMIN", "COACH")

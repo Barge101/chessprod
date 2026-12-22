@@ -189,8 +189,8 @@ export interface UpdateBatchPayload {
   studentIds: number[];
 }
 
-export type StudentPaymentStatus = "PENDING" | "PAID" | "FAILED";
-export type PaymentMethod = "RAZORPAY" | "CASH";
+export type StudentPaymentStatus = "PENDING" | "IN_REVIEW" | "PAID" | "FAILED";
+export type PaymentMethod = "RAZORPAY" | "UPI" | "CASH";
 
 export interface StudentPaymentItem {
   id: number;
@@ -218,18 +218,9 @@ export interface StudentPaymentOverview {
   paymentHistory: StudentPaymentItem[];
 }
 
-export interface StudentPaymentOrderResponse {
-  paymentId: number;
-  razorpayOrderId: string;
-  keyId: string;
-  amountInPaise: number;
-  currency: string;
-  studentName: string;
-  studentEmail: string;
-  description: string;
-}
-
 export interface ManagedStudentPaymentRow {
+  proofId: string | null;
+  description: string;
   paymentId: number;
   paymentCode: string;
   studentId: number;
@@ -369,7 +360,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
     headers: {
-      "Content-Type": "application/json",
+      ...(init?.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
       ...(init?.headers ?? {}),
     },
   });
@@ -396,6 +387,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     return (await response.json()) as T;
   }
 
+  if (contentType.startsWith("image/")) return (await response.blob()) as T;
   return (await response.text()) as T;
 }
 
@@ -726,30 +718,32 @@ export async function saveCoachAttendance(payload: SaveAttendancePayload) {
   });
 }
 
-export async function createStudentPaymentOrder(paymentId: number) {
-  return authenticatedRequest<StudentPaymentOrderResponse>(
-    `/api/student/payments/${paymentId}/order`,
-    {
-      method: "POST",
-    },
-  );
+const paymentsPath = "/api/student/payments";
+
+function proofPath(row: ManagedStudentPaymentRow) {
+  return `${paymentsPath}/admin/${row.paymentId}/proof/${row.proofId}`;
 }
 
-export async function verifyStudentPayment(
-  paymentId: number,
-  payload: {
-    razorpayOrderId: string;
-    razorpayPaymentId: string;
-    razorpaySignature: string;
-  },
-) {
-  return authenticatedRequest<StudentPaymentItem>(
-    `/api/student/payments/${paymentId}/verify`,
-    {
-      method: "POST",
-      body: JSON.stringify(payload),
-    },
-  );
+export function paymentImage(row?: ManagedStudentPaymentRow) {
+  return authenticatedRequest<Blob | undefined>(row ? proofPath(row) : `${paymentsPath}/qr`);
+}
+
+export function uploadPaymentImage(file: File, paymentId?: number) {
+  const body = new FormData();
+  body.append("image", file);
+  const path = paymentId === undefined ? "admin/qr" : `${paymentId}/proof`;
+  return authenticatedRequest<void | StudentPaymentItem>(`${paymentsPath}/${path}`, { method: "POST", body });
+}
+
+export function fetchReviews() {
+  return authenticatedRequest<ManagedStudentPaymentRow[]>(`${paymentsPath}/admin/reviews`);
+}
+
+export function reviewPayment(row: ManagedStudentPaymentRow, approve: boolean, comment: string) {
+  return authenticatedRequest<StudentPaymentItem>(`${proofPath(row)}?approve=${approve}`, {
+    method: "PATCH",
+    body: JSON.stringify({ comment }),
+  });
 }
 
 export async function createEnquiry(payload: CreateEnquiryPayload) {

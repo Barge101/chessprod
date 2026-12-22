@@ -26,11 +26,8 @@ const adminMenuItems = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
   { title: "Students", url: "/students", icon: GraduationCap },
   { title: "Coaches", url: "/coaches", icon: Users },
-  { title: "Attendance", url: "/attendance", icon: ClipboardCheck },
   { title: "Payments", url: "/payments", icon: CreditCard },
   { title: "Enquiries", url: "/enquiries", icon: MessageSquare },
-  { title: "Reports", url: "/reports", icon: BarChart3 },
-  { title: "Settings", url: "/settings", icon: Settings },
 ];
 
 const coachMenuItems = [

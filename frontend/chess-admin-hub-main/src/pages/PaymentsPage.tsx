@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { ImageUpload, PaymentImage } from "@/components/PaymentImage";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,8 @@ import { CheckCircle } from "lucide-react";
 import { toast } from "@/components/ui/sonner";
 import {
   fetchAdminManagedStudentPayments,
+  fetchReviews,
+  reviewPayment,
   fetchCoachManagedStudentPayments,
   getStoredUser,
   markStudentPaymentPaidByAdmin,
@@ -19,7 +22,7 @@ import {
   type ManagedStudentPaymentsOverview,
 } from "@/lib/auth";
 
-type PaymentStatus = "Paid" | "Due" | "Overdue" | "Scheduled";
+type PaymentStatus = "Waiting for Confirmation" | "Paid" | "Due" | "Overdue" | "Scheduled";
 
 interface CoachPaymentRow {
   coach: string;
@@ -74,6 +77,7 @@ function getMethodLabel(method: ManagedStudentPaymentRow["method"]) {
     return "Razorpay";
   }
 
+  if (method === "UPI") return "UPI";
   if (method === "CASH") {
     return "Cash";
   }
@@ -82,6 +86,7 @@ function getMethodLabel(method: ManagedStudentPaymentRow["method"]) {
 }
 
 function getStudentStatus(payment: ManagedStudentPaymentRow): Exclude<PaymentStatus, "Scheduled"> {
+  if (payment.status === "IN_REVIEW") return "Waiting for Confirmation";
   if (payment.status === "PAID") {
     return "Paid";
   }
@@ -121,13 +126,18 @@ export default function PaymentsPage() {
   const [markingPaymentId, setMarkingPaymentId] = useState<number | null>(null);
   const [selectedPayment, setSelectedPayment] = useState<ManagedStudentPaymentRow | null>(null);
   const [commentDialogOpen, setCommentDialogOpen] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
+  const [reviews, setReviews] = useState<ManagedStudentPaymentRow[]>([]);
+  const [proofLoaded, setProofLoaded] = useState(false);
+  const reviewing = selectedPayment?.status === "IN_REVIEW";
   const [paymentComment, setPaymentComment] = useState("");
 
-  async function loadStudentPayments() {
+  const loadStudentPayments = useCallback(async () => {
     const request = isCoach ? fetchCoachManagedStudentPayments : fetchAdminManagedStudentPayments;
-    const response = await request();
+    const [response, queue] = await Promise.all([request(), isAdmin ? fetchReviews() : Promise.resolve([])]);
+    setReviews(queue);
     setStudentPayments(response);
-  }
+  }, [isAdmin, isCoach]);
 
   useEffect(() => {
     loadStudentPayments()
@@ -138,22 +148,23 @@ export default function PaymentsPage() {
       .finally(() => {
         setLoadingStudents(false);
       });
-  }, [isCoach]);
+  }, [loadStudentPayments]);
 
   function openMarkPaidDialog(payment: ManagedStudentPaymentRow) {
+    setProofLoaded(false);
     setSelectedPayment(payment);
     setPaymentComment("");
     setCommentDialogOpen(true);
   }
 
-  async function handleMarkPaid() {
+  async function handleMarkPaid(approve: boolean) {
     if (!selectedPayment) {
       return;
     }
 
     const comment = paymentComment.trim();
     if (!comment) {
-      toast.error("Please add a comment before marking this payment as paid.");
+      toast.error("Please enter a comment.");
       return;
     }
 
@@ -166,12 +177,16 @@ export default function PaymentsPage() {
     setMarkingPaymentId(payment.paymentId);
 
     try {
-      await markStudentPaymentPaidByAdmin(payment.paymentId, comment);
-      await loadStudentPayments();
-      toast.success(`Marked ${payment.studentName}'s payment as paid.`);
+      if (reviewing) {
+        await reviewPayment(payment, approve, comment);
+      } else {
+        await markStudentPaymentPaidByAdmin(payment.paymentId, comment);
+      }
+      toast.success(approve ? "Payment marked as paid." : "Screenshot rejected. The student can submit again.");
       setCommentDialogOpen(false);
       setSelectedPayment(null);
       setPaymentComment("");
+      await loadStudentPayments().catch(() => toast.error("Saved. Refresh to see the latest payments."));
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unable to mark payment as paid right now.";
       toast.error(message);
@@ -214,6 +229,28 @@ export default function PaymentsPage() {
           </TabsList>
 
           <TabsContent value="students" className="space-y-6">
+            {isAdmin && (
+              <Card>
+                <CardContent className="space-y-3 p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-semibold">Waiting for Confirmation ({reviews.length})</h2>
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="outline" onClick={() => loadStudentPayments().catch(() => toast.error("Refresh failed."))}>Refresh</Button>
+                      <Button size="sm" onClick={() => setQrOpen(true)}>Academy QR</Button>
+                    </div>
+                  </div>
+                  {reviews.map((row) => (
+                    <div key={row.proofId} className="flex flex-wrap items-center justify-between gap-3 border-t pt-3 text-sm">
+                      <div>
+                        <strong>{row.studentName} &middot; {formatRupees(row.amountInPaise)}</strong>
+                        <p className="text-muted-foreground">{row.paymentCode} &middot; {row.description} &middot; {formatDate(row.dueDate)}</p>
+                      </div>
+                      <Button size="sm" variant="outline" onClick={() => openMarkPaidDialog(row)}>Review screenshot</Button>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
             <SummaryCards cards={studentSummaryCards} />
 
             {loadingStudents ? (
@@ -238,7 +275,6 @@ export default function PaymentsPage() {
                       <TableHeader>
                         <TableRow>
                           <TableHead>Student</TableHead>
-                          <TableHead>Payment ID</TableHead>
                           <TableHead>Amount</TableHead>
                           <TableHead>Due Date</TableHead>
                           <TableHead>Mode</TableHead>
@@ -251,7 +287,6 @@ export default function PaymentsPage() {
                         {batch.payments.map((payment) => (
                           <TableRow key={payment.paymentId}>
                             <TableCell className="font-medium">{payment.studentName}</TableCell>
-                            <TableCell className="font-mono text-xs text-muted-foreground">{payment.paymentCode}</TableCell>
                             <TableCell>{formatRupees(payment.amountInPaise)}</TableCell>
                             <TableCell className="text-muted-foreground">{formatDate(payment.dueDate)}</TableCell>
                             <TableCell className="text-muted-foreground">{getMethodLabel(payment.method)}</TableCell>
@@ -275,10 +310,10 @@ export default function PaymentsPage() {
                                   onClick={() => openMarkPaidDialog(payment)}
                                 >
                                   <CheckCircle className="mr-1 h-3.5 w-3.5" />
-                                  Mark Paid
+                                  {payment.status === "IN_REVIEW" ? "Review screenshot" : "Mark Paid"}
                                 </Button>
                               ) : (
-                                <span className="text-xs text-muted-foreground">Awaiting student</span>
+                                <span className="text-xs text-muted-foreground">{payment.status === "IN_REVIEW" ? "Awaiting admin" : "Awaiting student"}</span>
                               )}
                             </TableCell>
                           </TableRow>
@@ -343,6 +378,17 @@ export default function PaymentsPage() {
           </TabsContent>
         </Tabs>
 
+        {isAdmin && <Dialog open={qrOpen} onOpenChange={setQrOpen}>
+          <DialogContent className="max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Academy QR</DialogTitle>
+              <DialogDescription>All students see this QR. Check the recipient and use a QR without a fixed amount.</DialogDescription>
+            </DialogHeader>
+            <PaymentImage />
+            <ImageUpload onSaved={() => setQrOpen(false)} />
+          </DialogContent>
+        </Dialog>}
+
         <Dialog
           open={commentDialogOpen}
           onOpenChange={(open) => {
@@ -353,11 +399,11 @@ export default function PaymentsPage() {
             }
           }}
         >
-          <DialogContent className="max-w-lg">
+          <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Mark Payment As Paid</DialogTitle>
+              <DialogTitle>{reviewing ? "Review UPI payment" : "Mark cash payment as paid"}</DialogTitle>
               <DialogDescription>
-                Add a required comment so offline cash or manual collections are clearly documented.
+                {reviewing ? "Match the reference, amount and recipient against the bank credit. Check for duplicate references. Your comment is visible to the student." : "Add a comment to document the cash collection."}
               </DialogDescription>
             </DialogHeader>
 
@@ -370,12 +416,16 @@ export default function PaymentsPage() {
               </div>
 
               <div className="space-y-2">
+                {reviewing && selectedPayment && <>
+                  <p className="text-sm">{selectedPayment.description} &middot; {formatDate(selectedPayment.dueDate)}</p>
+                  <PaymentImage key={selectedPayment.proofId} review={selectedPayment} onLoaded={() => setProofLoaded(true)} />
+                </>}
                 <label className="text-sm font-medium" htmlFor="payment-comment">
                   Comment
                 </label>
                 <Textarea
                   id="payment-comment"
-                  placeholder="Example: Cash received at academy front desk by Admin on monthly fee collection."
+                  placeholder={reviewing ? "Confirmation note or reason for rejection" : "Cash received at the academy"}
                   value={paymentComment}
                   onChange={(event) => setPaymentComment(event.target.value)}
                   rows={4}
@@ -397,9 +447,11 @@ export default function PaymentsPage() {
               >
                 Cancel
               </Button>
+              {reviewing && <Button variant="destructive" onClick={() => handleMarkPaid(false)}
+                disabled={markingPaymentId != null || !paymentComment.trim() || (reviewing && !proofLoaded)}>Reject</Button>}
               <Button
-                onClick={handleMarkPaid}
-                disabled={markingPaymentId != null || !paymentComment.trim()}
+                onClick={() => handleMarkPaid(true)}
+                disabled={markingPaymentId != null || !paymentComment.trim() || (reviewing && !proofLoaded)}
               >
                 {markingPaymentId != null ? "Saving..." : "Confirm Mark Paid"}
               </Button>

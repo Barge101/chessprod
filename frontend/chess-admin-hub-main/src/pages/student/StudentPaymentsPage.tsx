@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { StudentLayout } from "@/components/StudentLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -6,13 +6,15 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { AlertCircle, CheckCircle2, CreditCard, IndianRupee } from "lucide-react";
 import {
-  createStudentPaymentOrder,
+  getStoredUser,
   fetchStudentPayments,
   type PaymentMethod,
   type StudentPaymentItem,
   type StudentPaymentOverview,
-  verifyStudentPayment,
+
 } from "@/lib/auth";
+import { ImageUpload, PaymentImage } from "@/components/PaymentImage";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/sonner";
 
 function formatRupees(amountInPaise: number) {
@@ -40,6 +42,7 @@ function getMethodLabel(method: PaymentMethod | null) {
     return "Razorpay";
   }
 
+  if (method === "UPI") return "UPI";
   if (method === "CASH") {
     return "Cash";
   }
@@ -47,26 +50,53 @@ function getMethodLabel(method: PaymentMethod | null) {
   return "Pending";
 }
 
-function loadRazorpayScript() {
-  return new Promise<boolean>((resolve) => {
-    if (window.Razorpay) {
-      resolve(true);
-      return;
-    }
-
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.async = true;
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
+async function downloadReceipt(payment: StudentPaymentItem) {
+  const { PDFDocument } = await import("pdf-lib");
+  const student = getStoredUser();
+  // Use system fonts for the rupee symbol and multilingual names.
+  const canvas = document.createElement("canvas");
+  canvas.width = 1200;
+  canvas.height = 860;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "white";
+  ctx.fillRect(0, 0, 1200, 860);
+  ctx.fillStyle = "#15243a";
+  ctx.fillRect(0, 0, 1200, 140);
+  ctx.fillStyle = "white";
+  ctx.font = "bold 44px sans-serif";
+  ctx.fillText("Gambit Chess Academy", 64, 88);
+  ctx.fillStyle = "#147557";
+  ctx.fillText("Payment receipt", 64, 230);
+  const details = [
+    ["Receipt", payment.paymentCode],
+    ["Student", [student?.firstName, student?.lastName].join(" ")],
+    ["Fee", payment.description],
+    ["Confirmed", formatDate(payment.paidAt)],
+    ["Method", getMethodLabel(payment.method)],
+    ["Amount paid", formatRupees(payment.amountInPaise)],
+  ];
+  details.forEach(([label, value], index) => {
+    ctx.fillStyle = "#52657a";
+    ctx.font = "32px sans-serif";
+    ctx.fillText(label, 64, 330 + index * 86);
+    ctx.fillStyle = "#15243a";
+    ctx.font = "bold 34px sans-serif";
+    ctx.fillText(value, 410, 330 + index * 86, 720);
   });
+  const pdf = await PDFDocument.create();
+  const page = pdf.addPage([600, 430]);
+  page.drawImage(await pdf.embedPng(canvas.toDataURL()), { width: 600, height: 430 });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([new Uint8Array(await pdf.save())], { type: "application/pdf" }));
+  link.download = payment.paymentCode + ".pdf";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 }
 
 export default function StudentPaymentsPage() {
   const [data, setData] = useState<StudentPaymentOverview | null>(null);
   const [loading, setLoading] = useState(true);
-  const [payingId, setPayingId] = useState<number | null>(null);
+  const [dialog, setDialog] = useState<{ payment: StudentPaymentItem; upload: boolean } | null>(null);
 
   async function loadPayments() {
     const response = await fetchStudentPayments();
@@ -84,65 +114,18 @@ export default function StudentPaymentsPage() {
       });
   }, []);
 
-  const firstPendingPayment = useMemo(
-    () => data?.pendingPayments?.[0] ?? null,
-    [data],
-  );
-
-  async function handlePayNow(payment: StudentPaymentItem) {
-    setPayingId(payment.id);
-
-    try {
-      const scriptLoaded = await loadRazorpayScript();
-      if (!scriptLoaded) {
-        throw new Error("Unable to load Razorpay checkout.");
-      }
-
-      const order = await createStudentPaymentOrder(payment.id);
-
-      await new Promise<void>((resolve, reject) => {
-        const checkout = new window.Razorpay({
-          key: order.keyId,
-          amount: order.amountInPaise,
-          currency: order.currency,
-          name: "ChessProd Academy",
-          description: order.description,
-          order_id: order.razorpayOrderId,
-          prefill: {
-            name: order.studentName,
-            email: order.studentEmail,
-          },
-          theme: {
-            color: "#111827",
-          },
-          handler: async (response) => {
-            try {
-              await verifyStudentPayment(payment.id, {
-                razorpayOrderId: response.razorpay_order_id,
-                razorpayPaymentId: response.razorpay_payment_id,
-                razorpaySignature: response.razorpay_signature,
-              });
-              await loadPayments();
-              toast.success("Payment completed successfully.");
-              resolve();
-            } catch (error) {
-              reject(error);
-            }
-          },
-          modal: {
-            ondismiss: () => resolve(),
-          },
-        });
-
-        checkout.open();
-      });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Unable to process payment right now.";
-      toast.error(message);
-    } finally {
-      setPayingId(null);
-    }
-  }
+  useEffect(() => {
+    if (!data?.pendingPayments.some((payment) => payment.status === "IN_REVIEW")) return;
+    const refresh = () => {
+      if (!document.hidden) void loadPayments().catch(() => undefined);
+    };
+    const interval = window.setInterval(refresh, 30000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [data]);
 
   return (
     <StudentLayout>
@@ -194,41 +177,57 @@ export default function StudentPaymentsPage() {
           </Card>
         </div>
 
-        {firstPendingPayment ? (
-          <Card className="card-shadow border-warning/30 bg-warning/5">
-            <CardContent className="p-5">
-              <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                <div>
-                  <h3 className="flex items-center gap-2 text-sm font-semibold">
-                    <AlertCircle className="h-4 w-4 text-warning" /> Pending Payment
-                  </h3>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {firstPendingPayment.description} · Due {formatDate(firstPendingPayment.dueDate)}
-                  </p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="text-right">
-                    <p className="text-lg font-bold">{formatRupees(firstPendingPayment.amountInPaise)}</p>
-                    <p className="text-[10px] text-muted-foreground">Secure checkout via Razorpay</p>
-                  </div>
-                  <Button
-                    size="sm"
-                    disabled={payingId === firstPendingPayment.id}
-                    onClick={() => handlePayNow(firstPendingPayment)}
-                  >
-                    {payingId === firstPendingPayment.id ? "Opening..." : "Pay Now"}
-                  </Button>
-                </div>
+        {data?.pendingPayments.length ? data.pendingPayments.map((payment) => (
+          <Card key={payment.id} className="card-shadow border-warning/30 bg-warning/5">
+            <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
+              <div>
+                <h3 className="flex items-center gap-2 text-sm font-semibold">
+                  <AlertCircle className="h-4 w-4 text-warning" />
+                  {payment.status === "IN_REVIEW" ? "Waiting for Confirmation" : "Pending Payment"}
+                </h3>
+                <p className="mt-1 text-sm text-muted-foreground">{payment.description} &middot; Due {formatDate(payment.dueDate)}</p>
+                {payment.adminComment && <p className="mt-2 text-sm text-destructive">Screenshot rejected &middot; {payment.adminComment}</p>}
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <strong className="text-lg">{formatRupees(payment.amountInPaise)}</strong>
+                {payment.status === "IN_REVIEW" ? (
+                  <span className="text-sm">Screenshot submitted. Please do not pay again.</span>
+                ) : (
+                  <>
+                    <Button size="sm" variant="outline" onClick={() => setDialog({ payment, upload: true })}>Add SS</Button>
+                    <Button size="sm" onClick={() => setDialog({ payment, upload: false })}>Pay Now</Button>
+                  </>
+                )}
               </div>
             </CardContent>
           </Card>
-        ) : (
-          <Card className="card-shadow">
-            <CardContent className="p-5">
-              <p className="text-sm text-muted-foreground">No pending payments right now.</p>
-            </CardContent>
-          </Card>
+        )) : (
+          <p className="rounded-lg border bg-card p-5 text-sm text-muted-foreground">
+            {loading ? "Loading payments..." : data ? "No pending payments right now." : "Could not load payments. Please refresh."}
+          </p>
         )}
+
+        <Dialog open={!!dialog} onOpenChange={(open) => !open && setDialog(null)}>
+          {dialog && <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>{dialog.upload ? "Add payment screenshot" : "Scan to pay"} &middot; {formatRupees(dialog.payment.amountInPaise)}</DialogTitle>
+              <DialogDescription>{dialog.payment.description}</DialogDescription>
+            </DialogHeader>
+            {dialog.upload ? (
+              <ImageUpload paymentId={dialog.payment.id} onSaved={() => {
+                setDialog(null);
+                void loadPayments().catch(() => toast.error("Screenshot sent. Refresh to see your status."));
+              }} />
+            ) : (
+              <>
+                <PaymentImage />
+                <p className="text-sm">Scan with a UPI app, check the recipient and enter <strong>{formatRupees(dialog.payment.amountInPaise)}</strong>. After paying, add one screenshot showing the amount and transaction reference.</p>
+                <Button onClick={() => setDialog({ ...dialog, upload: true })}>Add SS</Button>
+              </>
+            )}
+            <Button variant="outline" onClick={() => setDialog(null)}>Close</Button>
+          </DialogContent>}
+        </Dialog>
 
         <Card className="card-shadow">
           <CardHeader className="pb-3">
@@ -245,12 +244,13 @@ export default function StudentPaymentsPage() {
                   <TableHead>Comment</TableHead>
                   <TableHead>Amount</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead>Receipt</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">
+                    <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">
                       Loading payment history...
                     </TableCell>
                   </TableRow>
@@ -275,11 +275,16 @@ export default function StudentPaymentsPage() {
                           Paid
                         </Badge>
                       </TableCell>
+                      <TableCell>
+                        <Button variant="outline" size="sm" onClick={() => downloadReceipt(payment).catch(() => toast.error("Could not create receipt."))}>
+                          Download PDF
+                        </Button>
+                      </TableCell>
                     </TableRow>
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">
+                    <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">
                       No completed payments yet.
                     </TableCell>
                   </TableRow>

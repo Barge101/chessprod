@@ -79,6 +79,9 @@ public class StudentPayment {
     @Column(length = 500)
     private String adminComment;
 
+    @Column(length = 36)
+    private String proofId;
+
     @Column
     private LocalDateTime paidAt;
 

@@ -15,6 +15,7 @@ public class StudentPaymentSchemaUpdater implements CommandLineRunner {
     private final JdbcTemplate jdbcTemplate;
 
     @Override
+    @org.springframework.transaction.annotation.Transactional
     public void run(String... args) {
         Integer tableCount = jdbcTemplate.queryForObject("""
                 select count(*)
@@ -27,6 +28,11 @@ public class StudentPaymentSchemaUpdater implements CommandLineRunner {
             return;
         }
 
+        jdbcTemplate.execute("alter table student_payments drop constraint if exists student_payments_status_check");
+        jdbcTemplate.execute("""
+                alter table student_payments add constraint student_payments_status_check
+                check (status in ('PENDING', 'IN_REVIEW', 'PAID', 'FAILED'))
+                """);
         jdbcTemplate.execute("""
                 alter table student_payments
                 drop constraint if exists student_payments_method_check
@@ -35,7 +41,7 @@ public class StudentPaymentSchemaUpdater implements CommandLineRunner {
         jdbcTemplate.execute("""
                 alter table student_payments
                 add constraint student_payments_method_check
-                check (method is null or method in ('RAZORPAY', 'CASH'))
+                check (method is null or method in ('RAZORPAY', 'CASH', 'UPI'))
                 """);
     }
 }

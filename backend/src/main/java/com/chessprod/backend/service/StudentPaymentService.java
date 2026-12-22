@@ -1,28 +1,19 @@
 package com.chessprod.backend.service;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
-import java.util.Base64;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
-
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
-import com.chessprod.backend.dto.CreateStudentPaymentOrderResponse;
 import com.chessprod.backend.dto.MarkStudentPaymentPaidRequest;
 import com.chessprod.backend.dto.ManagedStudentPaymentBatchResponse;
 import com.chessprod.backend.dto.ManagedStudentPaymentRowResponse;
@@ -30,39 +21,31 @@ import com.chessprod.backend.dto.ManagedStudentPaymentsOverviewResponse;
 import com.chessprod.backend.dto.StudentPaymentItemResponse;
 import com.chessprod.backend.dto.StudentPaymentOverviewResponse;
 import com.chessprod.backend.dto.StudentPaymentSummaryResponse;
-import com.chessprod.backend.dto.VerifyStudentPaymentRequest;
 import com.chessprod.backend.entity.Batch;
+import com.chessprod.backend.entity.PaymentImage;
 import com.chessprod.backend.entity.PaymentMethod;
 import com.chessprod.backend.entity.Role;
 import com.chessprod.backend.entity.StudentPayment;
 import com.chessprod.backend.entity.StudentPaymentStatus;
 import com.chessprod.backend.entity.User;
 import com.chessprod.backend.repository.BatchRepository;
+import com.chessprod.backend.repository.PaymentImageRepository;
 import com.chessprod.backend.repository.StudentPaymentRepository;
 import com.chessprod.backend.repository.UserRepository;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lombok.RequiredArgsConstructor;
 
 @Service
+@Transactional
 @RequiredArgsConstructor
 public class StudentPaymentService {
 
-    private static final String RAZORPAY_ORDERS_URL = "https://api.razorpay.com/v1/orders";
+    private static final String QR_KEY = "academy-qr";
 
     private final BatchRepository batchRepository;
     private final StudentPaymentRepository studentPaymentRepository;
     private final UserRepository userRepository;
-    private final ObjectMapper objectMapper;
-
-    @Value("${app.razorpay.key-id:}")
-    private String razorpayKeyId;
-
-    @Value("${app.razorpay.key-secret:}")
-    private String razorpayKeySecret;
-
-    private final HttpClient httpClient = HttpClient.newHttpClient();
+    private final PaymentImageRepository images;
 
     public ManagedStudentPaymentsOverviewResponse getManagedStudentPaymentsOverviewForAdmin() {
         return buildManagedStudentPaymentsOverview(batchRepository.findAllByOrderByNameAsc());
@@ -83,7 +66,7 @@ public class StudentPaymentService {
 
         List<StudentPayment> allPayments = studentPaymentRepository.findAllByStudentOrderByCreatedAtDesc(student);
         List<StudentPayment> pendingPayments = allPayments.stream()
-                .filter(payment -> payment.getStatus() == StudentPaymentStatus.PENDING)
+                .filter(payment -> payment.getStatus() == StudentPaymentStatus.PENDING || payment.getStatus() == StudentPaymentStatus.IN_REVIEW)
                 .sorted(Comparator.comparing(StudentPayment::getDueDate))
                 .toList();
         List<StudentPayment> paymentHistory = allPayments.stream()
@@ -115,15 +98,14 @@ public class StudentPaymentService {
     }
 
     public StudentPaymentItemResponse markPaymentPaidByAdmin(Long paymentId, MarkStudentPaymentPaidRequest request) {
-        StudentPayment payment = studentPaymentRepository.findById(paymentId)
-                .orElseThrow(() -> new IllegalArgumentException("Payment request not found"));
+        StudentPayment payment = lockedPayment(paymentId);
+        requireStatus(payment, StudentPaymentStatus.PENDING);
+        return markPaid(payment, PaymentMethod.CASH, request);
+    }
 
-        if (payment.getStatus() == StudentPaymentStatus.PAID) {
-            return buildItemResponse(payment);
-        }
-
+    private StudentPaymentItemResponse markPaid(StudentPayment payment, PaymentMethod method, MarkStudentPaymentPaidRequest request) {
         payment.setStatus(StudentPaymentStatus.PAID);
-        payment.setMethod(PaymentMethod.CASH);
+        payment.setMethod(method);
         payment.setAdminComment(request.comment().trim());
         payment.setPaidAt(LocalDateTime.now());
         payment.setRazorpayOrderId(null);
@@ -134,91 +116,65 @@ public class StudentPaymentService {
         return buildItemResponse(studentPaymentRepository.save(payment));
     }
 
-    public CreateStudentPaymentOrderResponse createOrder(String email, Long paymentId) {
-        User student = getStudentByEmail(email);
-        StudentPayment payment = studentPaymentRepository.findByIdAndStudent(paymentId, student)
-                .orElseThrow(() -> new IllegalArgumentException("Payment request not found"));
-
-        if (payment.getStatus() != StudentPaymentStatus.PENDING) {
-            throw new IllegalStateException("This payment is no longer pending");
-        }
-
-        if (razorpayKeyId.isBlank() || razorpayKeySecret.isBlank()) {
-            throw new IllegalStateException("Razorpay is not configured yet. Please add the backend Razorpay keys.");
-        }
-
-        try {
-            String receipt = buildReceipt(payment);
-            String payload = objectMapper.writeValueAsString(java.util.Map.of(
-                    "amount", payment.getAmountInPaise(),
-                    "currency", payment.getCurrency(),
-                    "receipt", receipt));
-
-            String basicAuth = Base64.getEncoder()
-                    .encodeToString((razorpayKeyId + ":" + razorpayKeySecret).getBytes(StandardCharsets.UTF_8));
-
-            HttpRequest request = HttpRequest.newBuilder(URI.create(RAZORPAY_ORDERS_URL))
-                    .header("Authorization", "Basic " + basicAuth)
-                    .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(payload))
-                    .build();
-
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                throw new IllegalStateException("Unable to create Razorpay order right now");
-            }
-
-            JsonNode json = objectMapper.readTree(response.body());
-            String razorpayOrderId = json.path("id").asText();
-            if (razorpayOrderId == null || razorpayOrderId.isBlank()) {
-                throw new IllegalStateException("Razorpay order response was incomplete");
-            }
-
-            payment.setReceipt(receipt);
-            payment.setRazorpayOrderId(razorpayOrderId);
-            studentPaymentRepository.save(payment);
-
-            return CreateStudentPaymentOrderResponse.builder()
-                    .paymentId(payment.getId())
-                    .razorpayOrderId(razorpayOrderId)
-                    .keyId(razorpayKeyId)
-                    .amountInPaise(payment.getAmountInPaise())
-                    .currency(payment.getCurrency())
-                    .studentName((student.getFirstName() + " " + student.getLastName()).trim())
-                    .studentEmail(student.getEmail())
-                    .description(payment.getDescription())
-                    .build();
-        } catch (IllegalStateException exception) {
-            throw exception;
-        } catch (Exception exception) {
-            throw new IllegalStateException("Unable to create Razorpay order right now");
-        }
+    public void saveQr(List<MultipartFile> files) {
+        images.save(new PaymentImage(QR_KEY, PaymentImages.singlePng(files)));
     }
 
-    public StudentPaymentItemResponse verifyPayment(String email, Long paymentId, VerifyStudentPaymentRequest request) {
+    public byte[] getQr() {
+        return images.findById(QR_KEY).map(PaymentImage::getContent).orElse(null);
+    }
+
+    public StudentPaymentItemResponse submitProof(String email, Long id, List<MultipartFile> files) {
         User student = getStudentByEmail(email);
-        StudentPayment payment = studentPaymentRepository.findByIdAndStudent(paymentId, student)
-                .orElseThrow(() -> new IllegalArgumentException("Payment request not found"));
-
-        if (payment.getStatus() == StudentPaymentStatus.PAID) {
-            return buildItemResponse(payment);
+        StudentPayment payment = lockedPayment(id);
+        if (!payment.getStudent().getId().equals(student.getId())) {
+            throw new IllegalArgumentException("Payment not found");
         }
+        requireStatus(payment, StudentPaymentStatus.PENDING);
+        String proofId = UUID.randomUUID().toString();
+        images.save(new PaymentImage(proofId, PaymentImages.singlePng(files)));
+        payment.setProofId(proofId);
+        payment.setStatus(StudentPaymentStatus.IN_REVIEW);
+        payment.setMethod(PaymentMethod.UPI);
+        payment.setAdminComment(null);
+        return buildItemResponse(payment);
+    }
 
-        if (payment.getRazorpayOrderId() == null || !payment.getRazorpayOrderId().equals(request.razorpayOrderId())) {
-            throw new IllegalArgumentException("Razorpay order mismatch");
-        }
+    public List<ManagedStudentPaymentRowResponse> reviews() {
+        return studentPaymentRepository.findAllByStatusOrderByUpdatedAtAsc(StudentPaymentStatus.IN_REVIEW)
+                .stream().map(this::buildManagedRowResponse).toList();
+    }
 
-        if (!isSignatureValid(request.razorpayOrderId(), request.razorpayPaymentId(), request.razorpaySignature())) {
-            throw new IllegalArgumentException("Unable to verify Razorpay payment signature");
-        }
+    public byte[] proof(Long id, String proofId) {
+        checkProof(lockedPayment(id), proofId);
+        return images.findById(proofId).orElseThrow().getContent();
+    }
 
-        payment.setStatus(StudentPaymentStatus.PAID);
-        payment.setMethod(PaymentMethod.RAZORPAY);
-        payment.setRazorpayPaymentId(request.razorpayPaymentId());
-        payment.setRazorpaySignature(request.razorpaySignature());
-        payment.setPaidAt(LocalDateTime.now());
+    public StudentPaymentItemResponse review(Long id, String proofId, boolean approve, MarkStudentPaymentPaidRequest request) {
+        StudentPayment payment = lockedPayment(id);
+        checkProof(payment, proofId);
+        // Keep only the active submission. Never reuse an old review for a replacement.
+        images.deleteById(proofId);
+        payment.setProofId(null);
+        if (approve) return markPaid(payment, PaymentMethod.UPI, request);
+        payment.setStatus(StudentPaymentStatus.PENDING);
+        payment.setMethod(null);
+        payment.setAdminComment(request.comment().trim());
+        return buildItemResponse(payment);
+    }
 
-        return buildItemResponse(studentPaymentRepository.save(payment));
+    private StudentPayment lockedPayment(Long id) {
+        return studentPaymentRepository.findLockedById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Payment not found"));
+    }
+
+    private void checkProof(StudentPayment payment, String proofId) {
+        requireStatus(payment, StudentPaymentStatus.IN_REVIEW);
+        if (!proofId.equals(payment.getProofId())) throw new IllegalStateException("Screenshot changed. Refresh and review again.");
+    }
+
+    private void requireStatus(StudentPayment payment, StudentPaymentStatus expected) {
+        if (payment.getStatus() != expected) throw new IllegalStateException("Payment status changed. Refresh and try again.");
     }
 
     private User getStudentByEmail(String email) {
@@ -275,7 +231,7 @@ public class StudentPaymentService {
             for (ManagedStudentPaymentRowResponse payment : batch.payments()) {
                 if (payment.status() == StudentPaymentStatus.PAID) {
                     totalCollectedInPaise += payment.amountInPaise();
-                } else if (payment.status() == StudentPaymentStatus.PENDING) {
+                } else if (payment.status() == StudentPaymentStatus.PENDING || payment.status() == StudentPaymentStatus.IN_REVIEW) {
                     pendingInPaise += payment.amountInPaise();
                 }
             }
@@ -307,7 +263,7 @@ public class StudentPaymentService {
         String configuredDescription = monthName + " Fee - " + batchName;
         LocalDate configuredDueDate = currentMonth.atDay(1);
 
-        StudentPayment existingPayment = studentPaymentRepository.findByStudentAndMonthKey(student, monthKey).orElse(null);
+        StudentPayment existingPayment = studentPaymentRepository.findLockedByStudentAndMonthKey(student, monthKey).orElse(null);
         if (existingPayment != null) {
             if (existingPayment.getStatus() == StudentPaymentStatus.PENDING) {
                 boolean detailsChanged = existingPayment.getAmountInPaise() != configuredAmountInPaise
@@ -344,32 +300,6 @@ public class StudentPaymentService {
         studentPaymentRepository.save(payment);
     }
 
-    private String buildReceipt(StudentPayment payment) {
-        return "cp_" + payment.getStudent().getId() + "_" + payment.getMonthKey().replace("-", "") + "_" + payment.getId();
-    }
-
-    private boolean isSignatureValid(String razorpayOrderId, String razorpayPaymentId, String razorpaySignature) {
-        try {
-            Mac sha256Hmac = Mac.getInstance("HmacSHA256");
-            sha256Hmac.init(new SecretKeySpec(razorpayKeySecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-            String payload = razorpayOrderId + "|" + razorpayPaymentId;
-            byte[] digest = sha256Hmac.doFinal(payload.getBytes(StandardCharsets.UTF_8));
-            byte[] expected = toHex(digest).getBytes(StandardCharsets.UTF_8);
-            byte[] actual = razorpaySignature.getBytes(StandardCharsets.UTF_8);
-            return MessageDigest.isEqual(expected, actual);
-        } catch (Exception exception) {
-            return false;
-        }
-    }
-
-    private String toHex(byte[] bytes) {
-        StringBuilder builder = new StringBuilder(bytes.length * 2);
-        for (byte current : bytes) {
-            builder.append(String.format("%02x", current));
-        }
-        return builder.toString();
-    }
-
     private StudentPaymentItemResponse buildItemResponse(StudentPayment payment) {
         return StudentPaymentItemResponse.builder()
                 .id(payment.getId())
@@ -389,6 +319,8 @@ public class StudentPaymentService {
     private ManagedStudentPaymentRowResponse buildManagedRowResponse(StudentPayment payment) {
         return ManagedStudentPaymentRowResponse.builder()
                 .paymentId(payment.getId())
+                .proofId(payment.getProofId())
+                .description(payment.getDescription())
                 .paymentCode("PAY-" + String.format("%03d", payment.getId()))
                 .studentId(payment.getStudent().getId())
                 .studentName((payment.getStudent().getFirstName() + " " + payment.getStudent().getLastName()).trim())

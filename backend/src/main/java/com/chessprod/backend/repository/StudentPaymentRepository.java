@@ -15,9 +15,15 @@ public interface StudentPaymentRepository extends JpaRepository<StudentPayment, 
 
     List<StudentPayment> findAllByStudentAndStatusOrderByDueDateAsc(User student, StudentPaymentStatus status);
 
-    Optional<StudentPayment> findByIdAndStudent(Long id, User student);
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    Optional<StudentPayment> findLockedById(Long id);
+
+    List<StudentPayment> findAllByStatusOrderByUpdatedAtAsc(StudentPaymentStatus status);
 
     Optional<StudentPayment> findByStudentAndMonthKey(User student, String monthKey);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    Optional<StudentPayment> findLockedByStudentAndMonthKey(User student, String monthKey);
 
     boolean existsByStudent(User student);
 }

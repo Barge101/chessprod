@@ -12,6 +12,8 @@ import lombok.Builder;
 public record ManagedStudentPaymentRowResponse(
         Long paymentId,
         String paymentCode,
+        String proofId,
+        String description,
         Long studentId,
         String studentName,
         int amountInPaise,
