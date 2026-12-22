@@ -279,6 +279,24 @@ export interface AttendanceResponse {
   students: AttendanceStudent[];
 }
 
+export type EnquiryStatus = "NEW" | "CONTACTED" | "CONVERTED" | "CLOSED";
+
+export interface CreateEnquiryPayload {
+  studentName: string;
+  whatsappNumber: string;
+  message: string;
+}
+
+export interface EnquiryResponse {
+  id: number;
+  studentName: string;
+  whatsappNumber: string;
+  message: string;
+  status: EnquiryStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface SaveAttendancePayload {
   batchId: number;
   attendanceDate: string;
@@ -730,6 +748,27 @@ export async function verifyStudentPayment(
     {
       method: "POST",
       body: JSON.stringify(payload),
+    },
+  );
+}
+
+export async function createEnquiry(payload: CreateEnquiryPayload) {
+  return request<EnquiryResponse>("/api/enquiries", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchAllEnquiries() {
+  return authenticatedRequest<EnquiryResponse[]>("/api/admin/enquiries");
+}
+
+export async function updateEnquiryStatus(enquiryId: number, status: EnquiryStatus) {
+  return authenticatedRequest<EnquiryResponse>(
+    `/api/admin/enquiries/${enquiryId}/status`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
     },
   );
 }

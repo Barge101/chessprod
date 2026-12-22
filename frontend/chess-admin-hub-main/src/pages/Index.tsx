@@ -21,6 +21,9 @@ import {
   Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/sonner";
+import { createEnquiry } from "@/lib/auth";
+import { normalizePhoneNumberInput } from "@/lib/phone";
 
 const ADMIN_WHATSAPP_NUMBER = "917709901518";
 
@@ -91,7 +94,7 @@ export default function Index() {
     message: "",
   });
 
-  function handleEnquirySubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleEnquirySubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const text = [
@@ -102,7 +105,19 @@ export default function Index() {
     ].join("\n");
     const whatsappUrl = `https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
 
-    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+    try {
+      await createEnquiry({
+        studentName: enquiry.studentName.trim(),
+        whatsappNumber: enquiry.whatsappNumber.trim(),
+        message: enquiry.message.trim(),
+      });
+      setEnquiry({ studentName: "", whatsappNumber: "", message: "" });
+      window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+      toast.success("Enquiry submitted successfully.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unable to submit enquiry.";
+      toast.error(message);
+    }
   }
 
   return (
@@ -482,13 +497,16 @@ export default function Index() {
                   </label>
                   <input
                     id="whatsappNumber"
-                    type="text"
+                    type="tel"
+                    inputMode="numeric"
+                    pattern="[0-9]{10}"
+                    maxLength={10}
                     required
                     value={enquiry.whatsappNumber}
                     onChange={(event) =>
                       setEnquiry((current) => ({
                         ...current,
-                        whatsappNumber: event.target.value,
+                        whatsappNumber: normalizePhoneNumberInput(event.target.value),
                       }))
                     }
                     placeholder="+91..."
