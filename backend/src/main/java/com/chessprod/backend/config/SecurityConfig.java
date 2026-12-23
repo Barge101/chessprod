@@ -43,7 +43,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/enquiries").permitAll()
                         .requestMatchers("/h2-console/**").permitAll()
                         .requestMatchers("/api/student/payments/admin/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/student/payments/coach/overview").hasAnyRole("ADMIN", "COACH")
+                        .requestMatchers(HttpMethod.GET, "/api/student/payments/coach/overview")
+                        .hasAnyRole("ADMIN", "COACH")
                         .requestMatchers(HttpMethod.GET, "/api/coach/students/**").hasAnyRole("ADMIN", "COACH")
                         .requestMatchers(HttpMethod.POST, "/api/coach/students/**").hasAnyRole("ADMIN", "COACH")
                         .requestMatchers(HttpMethod.PATCH, "/api/coach/students/**").hasAnyRole("ADMIN", "COACH")
@@ -79,7 +80,9 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOriginPatterns(List.of("http://localhost:*", "http://127.0.0.1:*"));
+        // configuration.setAllowedOriginPatterns(List.of("http://localhost:*",
+        // "http://127.0.0.1:*"));
+        configuration.setAllowedOriginPatterns(List.of("https://chessprod.vercel.app"));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
