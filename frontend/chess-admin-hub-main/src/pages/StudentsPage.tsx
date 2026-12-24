@@ -3,10 +3,24 @@ import { ExternalLink, Plus, Search } from "lucide-react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { normalizePhoneNumberInput } from "@/lib/phone";
 import {
   createStudent,
@@ -88,7 +102,10 @@ export default function StudentsPage() {
           return;
         }
 
-        const message = error instanceof Error ? error.message : "Unable to load students right now.";
+        const message =
+          error instanceof Error
+            ? error.message
+            : "Unable to load students right now.";
         toast.error(message);
       })
       .finally(() => {
@@ -157,9 +174,13 @@ export default function StudentsPage() {
           } satisfies CreateStudentPayload);
 
       setStudents((current) => {
-        const filtered = current.filter((student) => student.id !== savedStudent.id);
+        const filtered = current.filter(
+          (student) => student.id !== savedStudent.id,
+        );
         return [...filtered, savedStudent].sort((left, right) =>
-          `${left.firstName} ${left.lastName}`.localeCompare(`${right.firstName} ${right.lastName}`),
+          `${left.firstName} ${left.lastName}`.localeCompare(
+            `${right.firstName} ${right.lastName}`,
+          ),
         );
       });
 
@@ -167,7 +188,10 @@ export default function StudentsPage() {
       setForm(emptyStudentForm);
       toast.success("Student created successfully.");
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Unable to save student right now.";
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to save student right now.";
       toast.error(message);
     } finally {
       setSubmitting(false);
@@ -180,7 +204,9 @@ export default function StudentsPage() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-semibold">Students</h1>
-            <p className="mt-1 text-sm text-muted-foreground">{students.length} total students enrolled</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {students.length} total students enrolled
+            </p>
           </div>
 
           <Dialog
@@ -202,11 +228,16 @@ export default function StudentsPage() {
               <DialogHeader>
                 <DialogTitle>Add New Student</DialogTitle>
                 <DialogDescription>
-                  Batch assignment is handled from the batches page, so student profiles are created independently here.
+                  Batch assignment is handled from the batches page, so student
+                  profiles are created independently here.
                 </DialogDescription>
               </DialogHeader>
 
-              <form className="space-y-4" onSubmit={handleSaveStudent} autoComplete="off">
+              <form
+                className="space-y-4"
+                onSubmit={handleSaveStudent}
+                autoComplete="off"
+              >
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <Label htmlFor="student-first-name">First Name</Label>
@@ -215,7 +246,12 @@ export default function StudentsPage() {
                       className="mt-1.5"
                       autoComplete="off"
                       value={form.firstName}
-                      onChange={(event) => setForm((current) => ({ ...current, firstName: event.target.value }))}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          firstName: event.target.value,
+                        }))
+                      }
                       required
                     />
                   </div>
@@ -227,7 +263,12 @@ export default function StudentsPage() {
                       className="mt-1.5"
                       autoComplete="off"
                       value={form.lastName}
-                      onChange={(event) => setForm((current) => ({ ...current, lastName: event.target.value }))}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          lastName: event.target.value,
+                        }))
+                      }
                       required
                     />
                   </div>
@@ -242,7 +283,12 @@ export default function StudentsPage() {
                       autoComplete="off"
                       inputMode="email"
                       value={form.email}
-                      onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          email: event.target.value,
+                        }))
+                      }
                       required
                     />
                   </div>
@@ -256,7 +302,12 @@ export default function StudentsPage() {
                       name="create-student-password"
                       autoComplete="new-password"
                       value={form.password}
-                      onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          password: event.target.value,
+                        }))
+                      }
                       minLength={6}
                       required
                       placeholder="Minimum 6 characters"
@@ -272,13 +323,19 @@ export default function StudentsPage() {
                       className="mt-1.5"
                       autoComplete="off"
                       value={form.age}
-                      onChange={(event) => setForm((current) => ({ ...current, age: event.target.value }))}
-                      required
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          age: event.target.value,
+                        }))
+                      }
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="student-phone">WhatsApp Number</Label>
+                    <Label htmlFor="student-phone">
+                      Mobile Number(WhatsApp No)
+                    </Label>
                     <Input
                       id="student-phone"
                       type="tel"
@@ -291,7 +348,9 @@ export default function StudentsPage() {
                       onChange={(event) =>
                         setForm((current) => ({
                           ...current,
-                          phoneNumber: normalizePhoneNumberInput(event.target.value),
+                          phoneNumber: normalizePhoneNumberInput(
+                            event.target.value,
+                          ),
                         }))
                       }
                       required
@@ -299,7 +358,9 @@ export default function StudentsPage() {
                   </div>
 
                   <div>
-                    <Label htmlFor="student-chess-com">Chess.com Username</Label>
+                    <Label htmlFor="student-chess-com">
+                      Chess.com Username
+                    </Label>
                     <Input
                       id="student-chess-com"
                       className="mt-1.5"
@@ -309,13 +370,16 @@ export default function StudentsPage() {
                       spellCheck={false}
                       value={form.chessComUsername}
                       onChange={(event) =>
-                        setForm((current) => ({ ...current, chessComUsername: event.target.value }))
+                        setForm((current) => ({
+                          ...current,
+                          chessComUsername: event.target.value,
+                        }))
                       }
                       placeholder="for example, hikaru"
-                      required
                     />
                     <p className="mt-1 text-xs text-muted-foreground">
-                      The username is checked on Chess.com before the student is saved.
+                      The username is checked on Chess.com before the student is
+                      saved.
                     </p>
                   </div>
 
@@ -326,25 +390,37 @@ export default function StudentsPage() {
                       className="mt-1.5"
                       autoComplete="off"
                       value={form.address}
-                      onChange={(event) => setForm((current) => ({ ...current, address: event.target.value }))}
-                      required
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          address: event.target.value,
+                        }))
+                      }
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="student-parent-name">Parent / Guardian Name</Label>
+                    <Label htmlFor="student-parent-name">
+                      Parent / Guardian Name
+                    </Label>
                     <Input
                       id="student-parent-name"
                       className="mt-1.5"
                       autoComplete="off"
                       value={form.parentName}
-                      onChange={(event) => setForm((current) => ({ ...current, parentName: event.target.value }))}
-                      required
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          parentName: event.target.value,
+                        }))
+                      }
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="student-parent-contact">Parent Contact</Label>
+                    <Label htmlFor="student-parent-contact">
+                      Parent Contact
+                    </Label>
                     <Input
                       id="student-parent-contact"
                       type="tel"
@@ -357,10 +433,11 @@ export default function StudentsPage() {
                       onChange={(event) =>
                         setForm((current) => ({
                           ...current,
-                          parentContact: normalizePhoneNumberInput(event.target.value),
+                          parentContact: normalizePhoneNumberInput(
+                            event.target.value,
+                          ),
                         }))
                       }
-                      required
                     />
                   </div>
                 </div>
@@ -411,12 +488,18 @@ export default function StudentsPage() {
                     >
                       <TableCell className="font-medium">
                         <div>
-                          <p>{`${student.firstName} ${student.lastName}`.trim()}</p>
-                          <p className="mt-1 text-xs text-muted-foreground">{student.email}</p>
+                          <p>
+                            {`${student.firstName} ${student.lastName}`.trim()}
+                          </p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {student.email}
+                          </p>
                         </div>
                       </TableCell>
                       <TableCell>{student.age ?? "NA"}</TableCell>
-                      <TableCell>{student.batchName ?? "Not assigned"}</TableCell>
+                      <TableCell>
+                        {student.batchName ?? "Not assigned"}
+                      </TableCell>
                       <TableCell>
                         {student.chessComProfile ? (
                           <div className="flex min-w-56 items-center gap-3">
@@ -448,11 +531,15 @@ export default function StudentsPage() {
                                 ) : null}
                               </div>
                               <p className="mt-1 text-xs text-muted-foreground">
-                                {student.chessComProfile.league || "No league"} /{" "}
-                                {student.chessComProfile.followers ?? 0} followers
+                                {student.chessComProfile.league || "No league"}{" "}
+                                / {student.chessComProfile.followers ?? 0}{" "}
+                                followers
                               </p>
                               <p className="mt-0.5 text-xs text-muted-foreground">
-                                Last online {formatChessComDate(student.chessComProfile.lastOnlineAt)}
+                                Last online{" "}
+                                {formatChessComDate(
+                                  student.chessComProfile.lastOnlineAt,
+                                )}
                               </p>
                             </div>
                           </div>
@@ -464,10 +551,14 @@ export default function StudentsPage() {
                       <TableCell>
                         <div>
                           <p>{student.parentName || "NA"}</p>
-                          <p className="mt-1 text-xs text-muted-foreground">{student.parentContact || "NA"}</p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {student.parentContact || "NA"}
+                          </p>
                         </div>
                       </TableCell>
-                      <TableCell className="max-w-xs truncate">{student.address || "NA"}</TableCell>
+                      <TableCell className="max-w-xs truncate">
+                        {student.address || "NA"}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

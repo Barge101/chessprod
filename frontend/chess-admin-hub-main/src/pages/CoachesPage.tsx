@@ -4,10 +4,24 @@ import { useNavigate } from "react-router-dom";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   createCoach,
   fetchAllBatches,
@@ -80,7 +94,10 @@ export default function CoachesPage() {
           return;
         }
 
-        const message = error instanceof Error ? error.message : "Unable to load coaches right now.";
+        const message =
+          error instanceof Error
+            ? error.message
+            : "Unable to load coaches right now.";
         toast.error(message);
       })
       .finally(() => {
@@ -148,15 +165,23 @@ export default function CoachesPage() {
       const createdCoach = await createCoach(payload);
 
       setCoaches((current) =>
-        [...current.filter((coach) => coach.id !== createdCoach.id), createdCoach].sort((left, right) =>
-          `${left.firstName} ${left.lastName}`.localeCompare(`${right.firstName} ${right.lastName}`),
+        [
+          ...current.filter((coach) => coach.id !== createdCoach.id),
+          createdCoach,
+        ].sort((left, right) =>
+          `${left.firstName} ${left.lastName}`.localeCompare(
+            `${right.firstName} ${right.lastName}`,
+          ),
         ),
       );
       setForm(emptyForm);
       setDialogOpen(false);
       toast.success("Coach created successfully.");
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Unable to create coach right now.";
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to create coach right now.";
       toast.error(message);
     } finally {
       setSubmitting(false);
@@ -169,7 +194,9 @@ export default function CoachesPage() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-semibold">Coaches</h1>
-            <p className="mt-1 text-sm text-muted-foreground">{coaches.length} total coaches onboarded</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {coaches.length} total coaches onboarded
+            </p>
           </div>
 
           <Dialog
@@ -191,11 +218,16 @@ export default function CoachesPage() {
               <DialogHeader>
                 <DialogTitle>Add New Coach</DialogTitle>
                 <DialogDescription>
-                  Create the coach profile, capture contact details, and link the Chess.com account up front.
+                  Create the coach profile, capture contact details, and link
+                  the Chess.com account up front.
                 </DialogDescription>
               </DialogHeader>
 
-              <form className="space-y-4" onSubmit={handleSubmit} autoComplete="off">
+              <form
+                className="space-y-4"
+                onSubmit={handleSubmit}
+                autoComplete="off"
+              >
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <Label htmlFor="coach-first-name">First Name</Label>
@@ -204,7 +236,12 @@ export default function CoachesPage() {
                       className="mt-1.5"
                       autoComplete="off"
                       value={form.firstName}
-                      onChange={(event) => setForm((current) => ({ ...current, firstName: event.target.value }))}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          firstName: event.target.value,
+                        }))
+                      }
                       required
                     />
                   </div>
@@ -216,7 +253,12 @@ export default function CoachesPage() {
                       className="mt-1.5"
                       autoComplete="off"
                       value={form.lastName}
-                      onChange={(event) => setForm((current) => ({ ...current, lastName: event.target.value }))}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          lastName: event.target.value,
+                        }))
+                      }
                       required
                     />
                   </div>
@@ -231,7 +273,12 @@ export default function CoachesPage() {
                       autoComplete="off"
                       inputMode="email"
                       value={form.email}
-                      onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          email: event.target.value,
+                        }))
+                      }
                       required
                     />
                   </div>
@@ -246,14 +293,21 @@ export default function CoachesPage() {
                       autoComplete="new-password"
                       minLength={6}
                       value={form.password}
-                      onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          password: event.target.value,
+                        }))
+                      }
                       required
                       placeholder="Minimum 6 characters"
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="coach-phone">WhatsApp Number</Label>
+                    <Label htmlFor="coach-phone">
+                      Mobile Number (WhatsApp Number)
+                    </Label>
                     <Input
                       id="coach-phone"
                       type="tel"
@@ -266,7 +320,9 @@ export default function CoachesPage() {
                       onChange={(event) =>
                         setForm((current) => ({
                           ...current,
-                          phoneNumber: normalizePhoneNumberInput(event.target.value),
+                          phoneNumber: normalizePhoneNumberInput(
+                            event.target.value,
+                          ),
                         }))
                       }
                       required
@@ -274,7 +330,9 @@ export default function CoachesPage() {
                   </div>
 
                   <div>
-                    <Label htmlFor="coach-alternate-phone">Alternate Mobile Number</Label>
+                    <Label htmlFor="coach-alternate-phone">
+                      Alternate Mobile Number
+                    </Label>
                     <Input
                       id="coach-alternate-phone"
                       type="tel"
@@ -287,7 +345,9 @@ export default function CoachesPage() {
                       onChange={(event) =>
                         setForm((current) => ({
                           ...current,
-                          alternatePhoneNumber: normalizePhoneNumberInput(event.target.value),
+                          alternatePhoneNumber: normalizePhoneNumberInput(
+                            event.target.value,
+                          ),
                         }))
                       }
                       placeholder="Optional"
@@ -304,9 +364,13 @@ export default function CoachesPage() {
                       autoCapitalize="none"
                       spellCheck={false}
                       value={form.chessComUsername}
-                      onChange={(event) => setForm((current) => ({ ...current, chessComUsername: event.target.value }))}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          chessComUsername: event.target.value,
+                        }))
+                      }
                       placeholder="for example, gothamchess"
-                      required
                     />
                   </div>
 
@@ -317,8 +381,12 @@ export default function CoachesPage() {
                       className="mt-1.5"
                       autoComplete="off"
                       value={form.address}
-                      onChange={(event) => setForm((current) => ({ ...current, address: event.target.value }))}
-                      required
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          address: event.target.value,
+                        }))
+                      }
                     />
                   </div>
                 </div>
@@ -367,7 +435,8 @@ export default function CoachesPage() {
                       onClick={() =>
                         navigate(`/coaches/${coach.id}/batches`, {
                           state: {
-                            coachName: `${coach.firstName} ${coach.lastName}`.trim(),
+                            coachName:
+                              `${coach.firstName} ${coach.lastName}`.trim(),
                           },
                         })
                       }
@@ -375,10 +444,14 @@ export default function CoachesPage() {
                       <TableCell className="font-medium">
                         <div>
                           <p>{`${coach.firstName} ${coach.lastName}`.trim()}</p>
-                          <p className="mt-1 text-xs text-muted-foreground">{coach.email}</p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {coach.email}
+                          </p>
                         </div>
                       </TableCell>
-                      <TableCell>{batchCountByCoach.get(coach.id) ?? 0}</TableCell>
+                      <TableCell>
+                        {batchCountByCoach.get(coach.id) ?? 0}
+                      </TableCell>
                       <TableCell>
                         {coach.chessComProfile ? (
                           <div className="flex min-w-56 items-center gap-3">
@@ -410,10 +483,14 @@ export default function CoachesPage() {
                                 ) : null}
                               </div>
                               <p className="mt-1 text-xs text-muted-foreground">
-                                {coach.chessComProfile.league || "No league"} / {coach.chessComProfile.followers ?? 0} followers
+                                {coach.chessComProfile.league || "No league"} /{" "}
+                                {coach.chessComProfile.followers ?? 0} followers
                               </p>
                               <p className="mt-0.5 text-xs text-muted-foreground">
-                                Last online {formatChessComDate(coach.chessComProfile.lastOnlineAt)}
+                                Last online{" "}
+                                {formatChessComDate(
+                                  coach.chessComProfile.lastOnlineAt,
+                                )}
                               </p>
                             </div>
                           </div>
@@ -422,8 +499,12 @@ export default function CoachesPage() {
                         )}
                       </TableCell>
                       <TableCell>{coach.phoneNumber || "NA"}</TableCell>
-                      <TableCell>{coach.alternatePhoneNumber || "NA"}</TableCell>
-                      <TableCell className="max-w-xs truncate">{coach.address || "NA"}</TableCell>
+                      <TableCell>
+                        {coach.alternatePhoneNumber || "NA"}
+                      </TableCell>
+                      <TableCell className="max-w-xs truncate">
+                        {coach.address || "NA"}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
